@@ -281,8 +281,16 @@ function render(){
   {const hp=D.hoyp,e=$("myhoy");if(mp&&hp){const n=hp[me]||0;e.innerHTML="Hoy: <b>"+n+"</b> cuenta"+(n===1?"":"s");e.hidden=false}else e.hidden=true}
   const wkr=D.personas.map(p=>({k:p.key,n:p.nombre,v:p.w[CW]||0})).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,"es")),topw=wkr.filter(r=>r.v>0).slice(0,3);
   $("pod").innerHTML=topw.length?topw.map((r,i)=>`<div class="pr${i===0?" first":""}${r.k===me?" me":""}"><span class="n">${i+1}</span><span class="nm">${esc(r.n)}</span><span class="v">${r.v}</span></div>`).join(""):'<div class="pe">Todavía nadie ha sumado esta semana. ¡Sé el primero! 🚀</div>';
-  {const mo=monthOf(CW),tm=D.personas.reduce((a,p)=>a+Object.entries(p.w).reduce((b,[w,n])=>monthOf(+w)===mo?b+n:b,0),0),pc=Math.min(100,tm/GOAL_MES*100),
-    fin=Date.UTC(D.year,mo+1,1),dl=Math.max(0,Math.ceil((fin-Date.now())/864e5)),fa=GOAL_MES-tm;
+  {/* El objetivo sigue el MES NATURAL de hoy. Las semanas que cruzan de mes se reparten con las cuentas de cada día */
+   const hk=D.hoy||sdia(Date.now()),ym=hk.slice(0,7),mo=+hk.slice(5,7)-1,y0=+hk.slice(0,4),
+    o4=new Date(Date.UTC(D.year,0,4)).getUTCDay()||7,wt={};
+   D.personas.forEach(p=>Object.entries(p.w).forEach(([w,n])=>{wt[w]=(wt[w]||0)+n}));
+   let tm=0;
+   Object.entries(wt).forEach(([w,n])=>{const m0=Date.UTC(D.year,0,4-o4+1+(+w-1)*7),a=sdia(m0).slice(0,7),b=sdia(m0+6*864e5).slice(0,7);
+    if(a===b){if(a===ym)tm+=n;return}
+    let later=0;for(let i=0;i<7;i++){const ds=sdia(m0+i*864e5);if(ds.slice(0,7)===b)later+=(D.dias&&D.dias[ds])||0}
+    later=Math.min(later,n);if(a===ym)tm+=n-later;else if(b===ym)tm+=later});
+   const pc=Math.min(100,tm/GOAL_MES*100),dl=Math.max(0,Math.round((Date.UTC(y0,mo+1,1)-udia(hk))/864e5)),fa=GOAL_MES-tm;
    $("gl").textContent="Objetivo de "+MES[mo];$("gn").textContent=tm+" / "+GOAL_MES;$("gb").style.width=pc+"%";
    $("goal").classList.toggle("ok",fa<=0);
    $("gx").textContent=fa<=0?"🏆 ¡Objetivo cumplido! Ya son "+(tm-GOAL_MES)+" por encima":"Faltan "+fa+" cuentas"+(dl>0?" · quedan "+dl+" día"+(dl>1?"s":""):"")+" · "+Math.floor(pc)+"%"}
