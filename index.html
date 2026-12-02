@@ -715,6 +715,7 @@ function renderDuelo(){
   if(px||bal){e.innerHTML=`<div class="dt">⚔️ DUELOS</div>${px?`<div class="dm" style="margin-top:8px;font-size:15px;color:#fff">Próximo duelo: <b>${fdia(px.f)}</b> contra <b>${esc(nomK(px.a===me?px.b:px.a))}</b> (${fw(px.w)})</div>`:""}${bal?`<div class="dm" style="margin-top:6px">${bal}</div>`:""}`;e.hidden=false}else e.hidden=true}
 function renderDuelosDir(){
   if(!D||!(D.admin||D.dir))return;
+  const sec=$("dduels").parentElement;sec.style.display=(D.duelos||[]).length?"":"none";if(!(D.duelos||[]).length)return;
   const hoy=D.hoy,L=(D.duelos||[]).filter(d=>d.f===hoy),m0=sdia(lunes(D.semana)),wins={};
   (D.duelos||[]).filter(d=>d.f>=m0&&d.f<hoy&&d.na!=null).forEach(d=>{[d.a,d.b].forEach(k=>wins[k]=wins[k]||{g:0,e:0,p:0});
     if(d.na>d.nb){wins[d.a].g++;wins[d.b].p++}else if(d.na<d.nb){wins[d.b].g++;wins[d.a].p++}else{wins[d.a].e++;wins[d.b].e++}});
