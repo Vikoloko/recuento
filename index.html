@@ -218,6 +218,9 @@ nav#nav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;
 .hm .c.z{color:transparent}
 .hm .l{display:flex;align-items:center}
 .hm .hh{text-align:center}
+tr.al td{background:rgba(255,90,79,.28)!important}
+.ok-t{color:var(--yel);font-weight:800}.al-t{color:#ffb4ad;font-weight:800}
+.dk.k3{grid-template-columns:repeat(3,1fr)}
 .dnote{font-size:12px;color:var(--light);margin:4px 0 26px;line-height:1.5}
 /* ---- Modo TV ---- */
 #tv{position:fixed;inset:0;z-index:50;background:var(--blue);color:#fff;display:grid;grid-template-rows:auto 1fr auto;padding:2.2vh 3vw;gap:2.4vh;overflow:hidden}
@@ -307,6 +310,7 @@ nav#nav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;
 <section class="dk" id="dk"></section>
 <section class="pub"><h2 class="ht">Evolución semanal</h2><div class="ch" id="dch"></div><div class="lg" id="dchl"></div></section>
 <section class="pub"><h2 class="ht">Meses</h2><div class="tw"><table id="dmes"></table></div></section>
+<section class="pub"><h2 class="ht">App vs Tableau</h2><div id="dtab"></div></section>
 <section class="pub"><h2 class="ht">Calidad de las cuentas</h2><div id="dcal"></div></section>
 <section class="pub"><h2 class="ht">¿Cuándo se hacen las cuentas?</h2><div id="dheat"></div><div class="mut" id="dheatm" style="margin-top:10px"></div></section>
 <div class="dnote" id="dnote"></div>
@@ -375,8 +379,9 @@ const GOAL_MES=1000,META=[0,30,30,30,30,30,75],START_DIA="2026-10-26",DSEM=["dom
    Ejemplo: ESPECIALES={"2026-12-25":0,"2026-12-24":40}            */
 const DOMINGOS={"2026-12":30};
 const ESPECIALES={"2026-12-25":0,"2026-12-26":0};
-/* Cifras OFICIALES de Tableau de los meses cerrados (tienda, fuente Cajas). Se muestran en la tabla de Meses de Dirección */
-const OFICIAL={"2026-10":1019,"2026-11":736};
+/* Cifra OFICIAL de un mes (Tableau, tienda, fuente Cajas): suma de sus días si el mes está completo en la pestaña «Tableau» de la hoja */
+function oficial(ym){const T=(D&&D.ana&&D.ana.tab)||{},y=+ym.slice(0,4),mo=+ym.slice(5,7)-1,nd=new Date(Date.UTC(y,mo+1,0)).getUTCDate();
+  let c=0,s=0;for(const k in T)if(k.slice(0,7)===ym){c++;s+=T[k]}return c>=nd?s:0}
 function metaDia(ds){if(Object.prototype.hasOwnProperty.call(ESPECIALES,ds))return ESPECIALES[ds];
   const w=new Date(udia(ds)).getUTCDay();return w===0?(DOMINGOS[ds.slice(0,7)]||0):META[w]}
 const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -564,6 +569,7 @@ function mesDatos(ym){/* días con objetivo ya terminados (hasta ayer), cumplido
     if(c&&(!best||c>best.c))best={ds:ds,c:c};
     if(m&&ds>=START_DIA&&ds<hoy){dObj++;sumD+=c;if(c>=m)dOk++}}
   return{dObj,dOk,media:dObj?sumD/dObj:0,best}}
+const A0=()=>(D&&D.ana)||{};
 function renderDir(){
   if(!D||!(D.admin||D.dir))return;
   const hoy=D.hoy,ym=hoy.slice(0,7),mo=+ym.slice(5,7)-1,tm=mesTotal(ym),md=mesDatos(ym),pc=Math.round(tm/GOAL_MES*100);
@@ -586,12 +592,26 @@ function renderDir(){
   $("dchl").innerHTML=`<span><i style="background:#ffd600"></i>Objetivo semanal cumplido</span><span><i style="background:#b8c0f6"></i>Por debajo del objetivo o antes del reto</span><span><i style="background:transparent;border-top:2px dashed #fff;border-radius:0;height:0;width:16px"></i>Objetivo de la semana</span><span><i style="background:rgba(255,255,255,.32)"></i>Semana en curso</span>`;
   /* Meses */
   const ms=[];ws.forEach(w=>{[sdia(lunes(w)).slice(0,7),sdia(lunes(w)+6*864e5).slice(0,7)].forEach(m=>{if(!ms.includes(m)&&m<=ym)ms.push(m)})});
-  const filas=ms.map(m=>({m,t:OFICIAL[m]||mesTotal(m),of:!!OFICIAL[m]})).filter(r=>r.t>0||r.m===ym);
+  const filas=ms.map(m=>{const o=oficial(m);return{m,t:o||mesTotal(m),of:!!o}}).filter(r=>r.t>0||r.m===ym);
   $("dmes").innerHTML="<thead><tr><th>Mes</th><th>Cuentas</th><th>Objetivo</th><th>Cumplimiento</th></tr></thead><tbody>"+filas.map(r=>{
     const mi=+r.m.slice(5,7)-1,con=r.m>=START_DIA.slice(0,7),p=con?Math.round(r.t/GOAL_MES*100):0,act=r.m===ym;
     return `<tr class="${act?"me":""}"><td>${MES[mi]}${act?" · en curso":r.of?" · oficial":""}</td><td class="tt">${fmtN(r.t)}</td><td>${con?fmtN(GOAL_MES):"–"}</td><td>${con?`<div style="display:flex;align-items:center;gap:10px"><div class="rb" style="flex:1"><i style="width:${Math.min(100,p)}%"></i></div><span>${p} %${p>=100?" 🏆":""}</span></div>`:"antes del reto"}</td></tr>`}).join("")+"</tbody>";
+  /* App vs Tableau: la app nunca debería superar al Tableau en un día cerrado */
+  {const T=A0().tab||{},dias=D.dias||{},tk=Object.keys(T).filter(k=>k>=START_DIA&&k<hoy).sort();
+   if(!tk.length)$("dtab").innerHTML='<div class="pe">Aún no hay datos de Tableau cargados.</div>';
+   else{let st=0,sa=0;const al=[],pm={};
+     tk.forEach(k=>{const t=T[k],a=dias[k]||0;st+=t;sa+=a;if(a>t)al.push(k);const m=k.slice(0,7);pm[m]=pm[m]||{t:0,a:0};pm[m].t+=t;pm[m].a+=a});
+     let h=`<section class="dk k3"><div><b>${st?Math.round(sa/st*100):0} %</b><span>Cobertura</span><em>${fmtN(sa)} de ${fmtN(st)} cuentas en caja se apuntaron en la app</em></div>`+
+       `<div><b>${al.length}</b><span>Días con alarma</span><em>${al.length?"la app registró más que Tableau":"ningún día supera al Tableau ✓"}</em></div>`+
+       `<div><b>${fdia(tk.at(-1)).replace(/^\S+ /,"")}</b><span>Último día con datos</span><em>Tableau va con un día de retraso</em></div></section>`;
+     h+=Object.keys(pm).sort().map(m=>`<div class="qr"><span>${MES[+m.slice(5,7)-1]}</span><div class="qb s"><i style="width:${Math.min(100,pm[m].a/(pm[m].t||1)*100)}%;background:#ffd600"></i></div><span>${pm[m].t?Math.round(pm[m].a/pm[m].t*100):0} %</span></div>`).join("");
+     const ult=tk.slice(-31).reverse();
+     h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Día</th><th>Tableau</th><th>App</th><th>Sin apuntar</th><th>Estado</th></tr></thead><tbody>`+ult.map(k=>{const t=T[k],a=dias[k]||0,bad=a>t;
+       return `<tr class="${bad?"al":""}"><td>${fdia(k)}</td><td>${t}</td><td>${a}</td><td>${bad?"–":t-a}</td><td>${bad?'<span class="al-t">⚠ Revisar (+'+(a-t)+')</span>':'<span class="ok-t">✓</span>'}</td></tr>`}).join("")+"</tbody></table></div>";
+     h+=`<div class="mut" style="margin-top:8px">Tableau cuenta todas las cuentas creadas en caja; la app, las que apunta el equipo. Si un día la app supera al Tableau, alguna cuenta apuntada no existe o está repetida (o se apuntó un día distinto del que se creó).</div>`;
+     $("dtab").innerHTML=h}}
   /* Calidad */
-  const A=D.ana||{},C=(A.cal&&A.cal.t)||{si:0,no:0,pe:0},rv=C.si+C.no,tot=rv+C.pe;
+  const A=A0(),C=(A.cal&&A.cal.t)||{si:0,no:0,pe:0},rv=C.si+C.no,tot=rv+C.pe;
   const barra=(c,cls)=>{const t=c.si+c.no+c.pe||1;return `<div class="qb${cls||""}"><i style="width:${c.si/t*100}%;background:#ffd600"></i><i style="width:${c.no/t*100}%;background:#ff8a80"></i><i style="width:${c.pe/t*100}%;background:rgba(255,255,255,.25)"></i></div>`};
   let qh=rv?`<div class="qbig">${Math.round(C.si/rv*100)} %<small>de las cuentas revisadas existen de verdad (${fmtN(C.si)} de ${fmtN(rv)})</small></div>`:`<div class="pe">Aún no hay cuentas revisadas.</div>`;
   if(tot){qh+=barra(C)+`<div class="lg"><span><i style="background:#ffd600"></i>Existen: ${fmtN(C.si)}</span><span><i style="background:#ff8a80"></i>No existen: ${fmtN(C.no)}</span><span><i style="background:rgba(255,255,255,.25)"></i>Pendientes de revisar: ${fmtN(C.pe)}</span></div>`;
