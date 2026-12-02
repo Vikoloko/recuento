@@ -266,6 +266,22 @@ tr.al td{background:rgba(255,90,79,.28)!important}
 .hi-t{font:italic 900 clamp(28px,7vw,56px)/1 var(--ff);text-transform:uppercase}
 .hi-s{margin-top:16px;font-weight:700;color:var(--light);font-size:16px}
 .hi-k{margin-top:26px;font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.2em}
+/* ---- Duelos ---- */
+.duel{background:var(--deep);border-radius:12px;padding:16px;margin-bottom:24px;border-left:6px solid var(--yel)}
+.duel[hidden]{display:none}
+.duel .dt{font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--light)}
+.duel .dv{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+.duel .dn{font:italic 900 20px/1.1 var(--ff);text-transform:uppercase;flex:1;min-width:0}
+.duel .dn.r{text-align:right}
+.duel .ds{font:italic 900 44px/1 var(--ff);font-variant-numeric:tabular-nums;white-space:nowrap}
+.duel .ds b{color:var(--yel)}
+.duel .dm{font-weight:700;font-size:13px;color:var(--light)}
+.duel .dst{font:italic 900 17px/1.2 var(--ff);color:var(--yel);text-transform:uppercase;margin-top:6px}
+.dl{display:grid;gap:8px}
+.dl .r{background:var(--deep);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px 12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.dl .r b{font:italic 900 26px/1 var(--ff);font-variant-numeric:tabular-nums}
+.dl .r .w{color:var(--yel)}
+.dl .r small{grid-column:1/-1;text-align:center;color:var(--light);font-size:12px;text-transform:none;letter-spacing:0;font-weight:600}
 @media(max-width:640px){.dk{grid-template-columns:1fr 1fr;gap:8px}.dk b{font-size:26px}.qr{grid-template-columns:70px 1fr 48px}}
 @media(max-width:640px){.seg button{padding:8px 9px;font-size:13px}.kpis{gap:8px}.kpis div{padding:10px 11px}.kpis b{font-size:26px}.kpis span{font-size:9.5px;letter-spacing:.06em;line-height:1.2;display:block;margin-top:2px}.grid{grid-template-columns:1fr 1fr}.grid .pri{grid-column:1/-1}.hero{align-items:stretch}.acts{max-width:none}}
 </style></head><body>
@@ -277,6 +293,8 @@ tr.al td{background:rgba(255,90,79,.28)!important}
   <div><div class="eyebrow">TUS CUENTAS ESTA SEMANA</div><div class="k" id="mine">–</div><div class="hoyp" id="myhoy" hidden></div><div class="mut" id="mytot">Abre tu enlace personal para poder sumar cuentas.</div><div class="rank" id="myrank"></div></div>
   <div class="acts"><button id="mas" disabled>+1 cuenta</button><button id="des" class="ghost" disabled title="Quitar la última cuenta">Quitar</button></div>
 </section>
+
+<section class="duel" id="duelo" hidden></section>
 
 <div class="goals">
 <section class="goal" id="hoy" hidden><div class="gh"><b id="hl">Hoy</b><span id="hn"></span></div><div class="gt"><i id="hb" style="width:0"></i></div><div class="gm" id="hx"></div></section>
@@ -308,6 +326,7 @@ tr.al td{background:rgba(255,90,79,.28)!important}
 <div class="view" id="v-dir" hidden>
 <div class="bar"><h2 class="ht" id="dtit">Informe de dirección</h2><button class="tvb" id="tvb">▶ Modo TV</button></div>
 <section class="dk" id="dk"></section>
+<section class="pub"><h2 class="ht">Duelos</h2><div id="dduels"></div></section>
 <section class="pub"><h2 class="ht">Evolución semanal</h2><div class="ch" id="dch"></div><div class="lg" id="dchl"></div></section>
 <section class="pub"><h2 class="ht">Meses</h2><div class="tw"><table id="dmes"></table></div></section>
 <section class="pub"><h2 class="ht">App vs Tableau</h2><div id="dtab"></div></section>
@@ -321,6 +340,13 @@ tr.al td{background:rgba(255,90,79,.28)!important}
   <h2>Administración</h2><div class="mut">Solo tú puedes modificar los datos de cualquier persona. También puedes pulsar una celda de la tabla.</div>
   <div class="grid"><select id="ap"></select><select id="aw2"></select><input id="at" type="number" min="0" placeholder="Total"><button class="pri" id="ab2">Guardar</button></div>
   <div class="mut" id="acur" style="margin-top:6px"></div>
+</section>
+
+<section class="panel" id="duelp" hidden>
+  <h2>Duelos</h2><div class="mut">La app propone las parejas de cada día según las horas de caja que coinciden. Aquí puedes cambiarlas.</div>
+  <div class="inf-w" id="duelf"></div>
+  <div id="duell"></div>
+  <div class="row2" style="justify-content:flex-start;margin-top:12px"><button class="ghost" id="dueladd">+ Añadir pareja</button><button class="pri" id="duelsave">Guardar parejas</button></div>
 </section>
 
 <section class="panel" id="infp" hidden>
@@ -389,6 +415,7 @@ const $=id=>document.getElementById(id);
 let D=null,tab="s",busy=false,tok=new URLSearchParams(location.search).get("t")||"",tm;
 try{if(tok)localStorage.setItem("t",tok);else tok=localStorage.getItem("t")||""}catch(e){}
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const act=()=>D.personas.filter(p=>!p.baja); /* sin las bajas (sus cuentas siguen en los totales) */
 function monthOf(w){const j=new Date(Date.UTC(D.year,0,4)),o=j.getUTCDay()||7;return new Date(Date.UTC(D.year,0,4-o+1+(w-1)*7+3)).getUTCMonth()}
 function opt(id,h){const e=$(id);if(e.dataset.h===h)return;const sv=e.value;e.innerHTML=h;e.dataset.h=h;if(sv)e.value=sv}
 function msg(t,er){const e=$("st");e.textContent=t;e.className="show"+(er?" err":"");clearTimeout(tm);tm=setTimeout(()=>e.className="",2600)}
@@ -402,7 +429,7 @@ function render(){
   if(!D.admin&&view==="admin")go(D.dir?"dir":"inicio");if(D.dir&&view==="inicio")go("dir");if(!D.admin&&!D.dir&&view==="dir")go("inicio");
   $("mine").textContent=mp?own:"–";
   {const hp=D.hoyp,e=$("myhoy");if(mp&&hp){const n=hp[me]||0;e.innerHTML="Hoy: <b>"+n+"</b> cuenta"+(n===1?"":"s");e.hidden=false}else e.hidden=true}
-  const wkr=D.personas.map(p=>({k:p.key,n:p.nombre,v:p.w[CW]||0})).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,"es")),topw=wkr.filter(r=>r.v>0).slice(0,3);
+  const wkr=act().map(p=>({k:p.key,n:p.nombre,v:p.w[CW]||0})).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,"es")),topw=wkr.filter(r=>r.v>0).slice(0,3);
   $("pod").innerHTML=topw.length?topw.map((r,i)=>`<div class="pr${i===0?" first":""}${r.k===me?" me":""}"><span class="n">${i+1}</span><span class="nm">${esc(r.n)}</span><span class="v">${r.v}</span></div>`).join(""):'<div class="pe">Todavía nadie ha sumado esta semana. ¡Sé el primero! 🚀</div>';
   {const hk=D.hoy||sdia(Date.now()),ym=hk.slice(0,7),mo=+hk.slice(5,7)-1,y0=+hk.slice(0,4),tm=mesTotal(ym);
    const pc=Math.min(100,tm/GOAL_MES*100),dl=Math.max(0,Math.round((Date.UTC(y0,mo+1,1)-udia(hk))/864e5)),fa=GOAL_MES-tm;
@@ -420,23 +447,24 @@ function render(){
   $("kw").textContent=wk;$("kt").textContent=all;$("kp").textContent=(all/(CW-D.start+1)).toFixed(1).replace(".",",");
   let h="";
   if(tab==="t"){
-    const o=D.personas.slice().sort((a,b)=>sum(b.w)-sum(a.w)),mx=Math.max(1,...o.map(p=>sum(p.w)));
+    const o=act().sort((a,b)=>sum(b.w)-sum(a.w)),mx=Math.max(1,...o.map(p=>sum(p.w)));
     h="<thead><tr><th>Nombre</th><th>Posición</th><th>Total</th><th>Progreso</th></tr></thead><tbody>"+o.map((p,i)=>`<tr class="${p.key===me?"me":""}"><td>${p.nombre}</td><td>${i+1}</td><td class="tt">${sum(p.w)}</td><td><div class="rb"><i style="width:${sum(p.w)/mx*100}%"></i></div></td></tr>`).join("")+"</tbody>";
     $("hint").textContent="";
   }else{
     const cols=tab==="s"?ws.map(w=>({h:"S"+w,w:w,cur:w===CW,f:x=>x===w})):[...new Set(ws.map(monthOf))].map(m=>({h:MES[m][0].toUpperCase()+MES[m].slice(1,3),f:x=>monthOf(x)===m}));
     const ct=cols.map(()=>0);
     h="<thead><tr><th>Nombre</th><th>Total</th>"+cols.map(c=>`<th class="${c.cur?"cur":""}">${c.h}</th>`).join("")+"</tr></thead><tbody>";
-    D.personas.forEach(p=>{h+=`<tr class="${p.key===me?"me":""}"><td>${p.nombre}</td><td class="tt">${sum(p.w)}</td>`+cols.map((c,i)=>{const v=Object.entries(p.w).reduce((a,[w,n])=>c.f(+w)?a+n:a,0);ct[i]+=v;const fut=c.w&&c.w>CW&&!v;return `<td class="${c.cur?"cur ":""}${fut?"fut ":""}${D.admin&&c.w?"edit":""}" ${D.admin&&c.w?`data-k="${p.key}" data-w="${c.w}"`:""}>${fut?"–":v}</td>`}).join("")+"</tr>"});
+    D.personas.forEach(p=>cols.forEach((c,i)=>{ct[i]+=Object.entries(p.w).reduce((a,[w,n])=>c.f(+w)?a+n:a,0)}));
+    act().forEach(p=>{h+=`<tr class="${p.key===me?"me":""}"><td>${p.nombre}</td><td class="tt">${sum(p.w)}</td>`+cols.map((c,i)=>{const v=Object.entries(p.w).reduce((a,[w,n])=>c.f(+w)?a+n:a,0);const fut=c.w&&c.w>CW&&!v;return `<td class="${c.cur?"cur ":""}${fut?"fut ":""}${D.admin&&c.w?"edit":""}" ${D.admin&&c.w?`data-k="${p.key}" data-w="${c.w}"`:""}>${fut?"–":v}</td>`}).join("")+"</tr>"});
     h+=`<tr class="tot"><td>Total equipo</td><td>${all}</td>${ct.map((v,i)=>`<td class="${cols[i].cur?"cur":""}">${v}</td>`).join("")}</tr></tbody>`;
     $("hint").textContent=tab==="s"&&D.admin?"Pulsa una celda para modificar el dato de esa persona y semana.":"";
   }
   $("tb").innerHTML=h;
   opt("aw",ws.filter(w=>w<=CW).reverse().map(w=>`<option value="${w}">Semana ${w}</option>`).join(""));
   opt("aw2",ws.slice().reverse().map(w=>`<option value="${w}">Semana ${w}</option>`).join(""));
-  opt("ap",D.personas.map(p=>`<option value="${p.key}">${p.nombre}</option>`).join(""));
+  opt("ap",act().map(p=>`<option value="${p.key}">${p.nombre}</option>`).join(""));
   if(!$("aw2").dataset.set){$("aw2").value=CW;$("aw2").dataset.set=1}
-  acur();renderDias();renderInf();renderRev();renderDir();renderTV();
+  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderDuelAdm();
   $("mas").disabled=!mp||busy;$("des").disabled=!mp||own<=0||busy;$("ab").disabled=!mp||busy;$("aq").disabled=!mp||busy;$("ab2").disabled=busy;
 }
 /* Cuentas de un MES NATURAL ("aaaa-mm"). Las semanas que cruzan de mes se reparten con las cuentas de cada día */
@@ -653,11 +681,11 @@ function renderTV(){
   $("tvmes").innerHTML=`${fmtN(tm)}<small> / ${fmtN(GOAL_MES)}</small>`;
   const fa=GOAL_MES-tm;$("tvms").textContent=fa<=0?"🏆 ¡Objetivo del mes cumplido!":"Faltan "+fmtN(fa)+" cuentas · "+Math.floor(tm/GOAL_MES*100)+" %";
   $("tvmb").style.width=Math.min(100,tm/GOAL_MES*100)+"%";
-  const wk=D.personas.map(p=>({n:corto(p),v:p.w[D.semana]||0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,"es")).slice(0,3);
+  const wk=act().map(p=>({n:corto(p),v:p.w[D.semana]||0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,"es")).slice(0,3);
   $("tvpod").innerHTML=wk.length?wk.map((r,i)=>`<div class="pr${i===0?" first":""}"><span class="n">${i+1}</span><span class="nm">${esc(r.n)}</span><span class="v">${r.v}</span></div>`).join(""):'<div class="pe">Aún nadie esta semana</div>';
   let rec=0,rw=0;for(let w=D.start;w<=D.semana;w++){const t=semTotal(w);if(t>rec){rec=t;rw=w}}
   const md=mesDatos(ym);
-  $("tvf").innerHTML=`<span>Semana ${D.semana}: <b>${semTotal(D.semana)}</b> cuentas</span>`+(rachaN?`<span>🔥 Racha: <b>${rachaN}</b> día${rachaN>1?"s":""}</span>`:"")+(md.best?`<span>Mejor día del mes: <b>${md.best.c}</b></span>`:"")+`<span>Récord semanal: <b>${rec}</b> (S${rw})</span>`;
+  $("tvf").innerHTML=`<span>Semana ${D.semana}: <b>${semTotal(D.semana)}</b> cuentas</span>`+(rachaN?`<span>🔥 Racha: <b>${rachaN}</b> día${rachaN>1?"s":""}</span>`:"")+(md.best?`<span>Mejor día del mes: <b>${md.best.c}</b></span>`:"")+`<span>Récord semanal: <b>${rec}</b> (S${rw})</span>`+(D.duelos||[]).filter(d=>d.f===hoy).map(d=>`<span>⚔️ ${esc(nomK(d.a))} <b>${d.na||0}–${d.nb||0}</b> ${esc(nomK(d.b))}</span>`).join("");
   /* ¿Ha entrado una cuenta nueva desde la última vez? */
   const snap={d:hoy,n:n,hp:Object.assign({},D.hoyp||{})};
   if(tvPrev&&tvPrev.d===hoy&&n>tvPrev.n){
@@ -666,6 +694,55 @@ function renderTV(){
     e.classList.add("on");boom();setTimeout(boom,350);setTimeout(()=>e.classList.remove("on"),3200)}
   tvPrev=snap;
 }
+
+/* ---------- Duelos diarios ---------- */
+function horaMadrid(){try{const p=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()),g=t=>+p.find(x=>x.type===t).value;return g("hour")+g("minute")/60}catch(e){const d=new Date();return d.getHours()+d.getMinutes()/60}}
+const fh=h=>Math.floor(h)+":"+String(Math.round(h%1*60)).padStart(2,"0");
+const fw=w=>(w||[]).map(x=>fh(x[0])+"–"+fh(x[1])).join(" y ");
+function nomK(k){const p=D.personas.find(x=>x.key===k);return p?corto(p):k}
+function balanceSem(lst,me){const m0=sdia(lunes(D.semana));let g=0,e=0,p=0;
+  lst.filter(d=>d.f>=m0&&d.f<D.hoy&&d.na!=null).forEach(d=>{const yo=d.a===me?d.na:d.nb,el=d.a===me?d.nb:d.na;if(yo>el)g++;else if(yo<el)p++;else e++});
+  return (g+e+p)?`Esta semana: ${g} ganado${g!==1?"s":""} · ${e} empate${e!==1?"s":""} · ${p} perdido${p!==1?"s":""}`:""}
+function renderDuelo(){
+  const e=$("duelo");if(!D||!D.duelos||!D.yo){e.hidden=true;return}
+  const me=D.yo,hoy=D.hoy,mis=D.duelos.filter(d=>d.a===me||d.b===me),bal=balanceSem(mis,me),hd=mis.find(d=>d.f===hoy);
+  if(hd){const riv=hd.a===me?hd.b:hd.a,yo=(hd.a===me?hd.na:hd.nb)||0,el=(hd.a===me?hd.nb:hd.na)||0,h=horaMadrid(),ini=hd.w.length?hd.w[0][0]:0,fin=hd.w.length?hd.w.at(-1)[1]:0;
+    let st;if(!hd.w.length)st="Hoy no coincidís en caja";else if(h<ini)st="Empieza a las "+fh(ini);
+    else if(h<fin+.25)st=yo>el?"🔥 ¡Vas ganando!":yo<el?"Te está ganando "+nomK(riv)+" 😈":"Empate, ¡a por ello!";
+    else st=yo>el?"🏆 ¡Has ganado el duelo!":yo<el?"Hoy gana "+nomK(riv)+". ¡Mañana más!":"Empate";
+    e.innerHTML=`<div class="dt">⚔️ DUELO DE HOY</div><div class="dv"><span class="dn">Tú</span><span class="ds"><b>${yo}</b> – ${el}</span><span class="dn r">${esc(nomK(riv))}</span></div><div class="dm">En caja juntos ${fw(hd.w)} · solo cuentan las cuentas de esas horas</div><div class="dst">${st}</div>${bal?`<div class="dm" style="margin-top:8px">${bal}</div>`:""}`;e.hidden=false;return}
+  const px=mis.filter(d=>d.f>hoy).sort((a,b)=>a.f<b.f?-1:1)[0];
+  if(px||bal){e.innerHTML=`<div class="dt">⚔️ DUELOS</div>${px?`<div class="dm" style="margin-top:8px;font-size:15px;color:#fff">Próximo duelo: <b>${fdia(px.f)}</b> contra <b>${esc(nomK(px.a===me?px.b:px.a))}</b> (${fw(px.w)})</div>`:""}${bal?`<div class="dm" style="margin-top:6px">${bal}</div>`:""}`;e.hidden=false}else e.hidden=true}
+function renderDuelosDir(){
+  if(!D||!(D.admin||D.dir))return;
+  const hoy=D.hoy,L=(D.duelos||[]).filter(d=>d.f===hoy),m0=sdia(lunes(D.semana)),wins={};
+  (D.duelos||[]).filter(d=>d.f>=m0&&d.f<hoy&&d.na!=null).forEach(d=>{[d.a,d.b].forEach(k=>wins[k]=wins[k]||{g:0,e:0,p:0});
+    if(d.na>d.nb){wins[d.a].g++;wins[d.b].p++}else if(d.na<d.nb){wins[d.b].g++;wins[d.a].p++}else{wins[d.a].e++;wins[d.b].e++}});
+  let h=L.length?`<div class="mut" style="margin-bottom:8px;color:var(--light)">Hoy · solo cuentan las cuentas hechas mientras los dos están en caja</div><div class="dl">`+L.map(d=>{const a=d.na||0,b=d.nb||0;
+      return `<div class="r"><span class="${a>b?"w":""}">${esc(nomK(d.a))}</span><b>${a} – ${b}</b><span class="${b>a?"w":""}" style="text-align:right">${esc(nomK(d.b))}</span><small>${d.w.length?"En caja juntos "+fw(d.w):"No coinciden en caja"}</small></div>`}).join("")+"</div>"
+    :'<div class="pe">Hoy no hay duelos.</div>';
+  const ks=Object.keys(wins).sort((x,y)=>wins[y].g-wins[x].g||wins[x].p-wins[y].p);
+  if(ks.length)h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Semana ${D.semana}</th><th>Ganados</th><th>Empates</th><th>Perdidos</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(nomK(k))}</td><td class="tt">${wins[k].g}</td><td>${wins[k].e}</td><td>${wins[k].p}</td></tr>`).join("")}</tbody></table></div>`;
+  $("dduels").innerHTML=h}
+let duF="",duP=null;
+function renderDuelAdm(){
+  const on=!!(D&&D.admin&&D.trab);$("duelp").hidden=!on;if(!on)return;
+  const fs=Object.keys(D.trab).sort();
+  if(!fs.length){$("duelf").innerHTML='<div class="mut">Aún no hay turnos cargados para los próximos días.</div>';$("duell").innerHTML="";return}
+  if(!duF||!fs.includes(duF)){duF=fs[0];duP=null}
+  $("duelf").innerHTML=fs.map(f=>`<button class="wk ${f===duF?"on":""}" data-f="${f}">${fdia(f)}</button>`).join("");
+  if(!duP)duP=(D.duelos||[]).filter(d=>d.f===duF).map(d=>[d.a,d.b]);
+  const gente=D.trab[duF]||[],opts=sel=>'<option value="">—</option>'+gente.map(k=>`<option value="${k}"${k===sel?" selected":""}>${esc(nomK(k))}</option>`).join("");
+  const us=new Set(duP.flat()),lib=gente.filter(k=>!us.has(k));
+  $("duell").innerHTML=duP.map((p,i)=>{const d=(D.duelos||[]).find(x=>x.f===duF&&((x.a===p[0]&&x.b===p[1])||(x.a===p[1]&&x.b===p[0])));
+      return `<div class="grid" style="grid-template-columns:1fr auto 1fr auto;margin-top:8px" data-i="${i}"><select data-j="0">${opts(p[0])}</select><span class="mut">vs</span><select data-j="1">${opts(p[1])}</select><button class="ghost" data-x="1">Quitar</button>${d?`<div class="mut" style="grid-column:1/-1">${d.w.length?"En caja juntos "+fw(d.w):"No coinciden en caja"}</div>`:""}</div>`}).join("")
+    +(lib.length?`<div class="mut" style="margin-top:10px">En caja sin duelo: ${lib.map(k=>esc(nomK(k))).join(", ")}</div>`:"")}
+$("duelf").onclick=e=>{const b=e.target.closest("button[data-f]");if(!b)return;duF=b.dataset.f;duP=null;renderDuelAdm()};
+$("duell").onchange=e=>{const s=e.target.closest("select");if(!s)return;duP[+s.closest("[data-i]").dataset.i][+s.dataset.j]=s.value;renderDuelAdm()};
+$("duell").onclick=e=>{const b=e.target.closest("button[data-x]");if(!b)return;duP.splice(+b.closest("[data-i]").dataset.i,1);renderDuelAdm()};
+$("dueladd").onclick=()=>{if(!duP)return;duP.push(["",""]);renderDuelAdm()};
+$("duelsave").onclick=async()=>{const pr=duP.filter(p=>p[0]&&p[1]);if(pr.some(p=>p[0]===p[1])){msg("Una pareja tiene a la misma persona dos veces.",1);return}
+  const ok=await post({duelos:{f:duF,pares:pr}});if(ok){duP=null;renderDuelAdm()}};
 
 /* ---------- Hitos del mes: 250, 500, 750 y 1.000 ---------- */
 const HITOS=[250,500,750,1000];
@@ -721,7 +798,7 @@ function idTop(ws){
   const n=ws.length,cw=352,gap=24,tw=n*cw+(n-1)*gap,W=Math.max(760,96+tw),H=770,x0=(W-tw)/2,o=mkc(W,H);
   ihead(o,"TOP 3",92,isub(ws));
   ws.forEach((wk,i)=>{
-    const x=x0+i*(cw+gap),all=D.personas.map(p=>({n:p.nombre,v:ival(p,wk)})),tot=all.reduce((a,r)=>a+r.v,0);
+    const x=x0+i*(cw+gap),all=act().map(p=>({n:p.nombre,v:ival(p,wk)})),tot=semTotal(wk);
     const top=all.filter(r=>r.v>0).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,"es")).slice(0,3);
     itx(o,x,222,"SEMANA",FT.bold(13),C_LIGHT,"l",3);itx(o,x,330,String(wk),FT.blk(118),C_W);
     itx(o,x+cw,330,iwr(wk),FT.bold(12),C_LIGHT,"r",2);iln(o,x,352,x+cw,352,C_W,2);
@@ -742,7 +819,7 @@ function idTop(ws){
 function idCla(ws){
   const n=ws.length,W=Math.max(1000,1200+(n-3)*150),totx=W-70,a0=560,a1=totx-170,slot=Math.min(150,(a1-a0)/n);
   const cx=ws.map((w,i)=>a0+slot*(i+.5));
-  const rows=D.personas.map(p=>{const v=ws.map(w=>ival(p,w));return{n:p.nombre,v:v,t:v.reduce((a,b)=>a+b,0)}}).sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n,"es"));
+  const rows=act().map(p=>{const v=ws.map(w=>ival(p,w));return{n:p.nombre,v:v,t:v.reduce((a,b)=>a+b,0)}}).sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n,"es"));
   const rh=52,ty=262,fy=ty+rows.length*rh+16,H=fy+84,o=mkc(W,H);
   ihead(o,"CLASIFICACIÓN",76,isub(ws));
   itx(o,78,214,"#",FT.bold(13),C_LIGHT,"c",2);itx(o,128,214,"NOMBRE",FT.bold(13),C_LIGHT,"l",2);
@@ -760,7 +837,7 @@ function idCla(ws){
   });
   irc(o,0,fy,W,fy+84,C_DEEP);iln(o,0,fy,W,fy,C_W,2);
   itx(o,128,fy+50,"TOTAL EQUIPO",FT.bold(13),C_LIGHT,"l",2);
-  let gt=0;ws.forEach((w,i)=>{const t=rows.reduce((a,r)=>a+r.v[i],0);gt+=t;itx(o,cx[i],fy+53,String(t),FT.xb(26),C_W,"c")});
+  let gt=0;ws.forEach((w,i)=>{const t=semTotal(w);gt+=t;itx(o,cx[i],fy+53,String(t),FT.xb(26),C_W,"c")});
   itx(o,totx,fy+58,String(gt),FT.blk(38),C_YEL,"r");
   return o.c}
 async function infFuentes(){try{await Promise.all(["italic 900 20px Inter","italic 800 20px Inter","600 20px Inter","700 20px Inter"].map(f=>document.fonts.load(f,"AÓ09")))}catch(e){}}
