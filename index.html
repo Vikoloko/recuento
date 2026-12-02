@@ -375,6 +375,8 @@ const GOAL_MES=1000,META=[0,30,30,30,30,30,75],START_DIA="2026-10-26",DSEM=["dom
    Ejemplo: ESPECIALES={"2026-12-25":0,"2026-12-24":40}            */
 const DOMINGOS={"2026-12":30};
 const ESPECIALES={"2026-12-25":0,"2026-12-26":0};
+/* Cifras OFICIALES de Tableau de los meses cerrados (tienda, fuente Cajas). Se muestran en la tabla de Meses de Dirección */
+const OFICIAL={"2026-10":1019,"2026-11":736};
 function metaDia(ds){if(Object.prototype.hasOwnProperty.call(ESPECIALES,ds))return ESPECIALES[ds];
   const w=new Date(udia(ds)).getUTCDay();return w===0?(DOMINGOS[ds.slice(0,7)]||0):META[w]}
 const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -438,7 +440,10 @@ function semTotal(w){return D.personas.reduce((a,p)=>a+(p.w[w]||0),0)}
 function mesTotal(ym){let tm=0;
   for(let w=D.start;w<=D.end;w++){const n=semTotal(w);if(!n)continue;const m0=lunes(w),a=sdia(m0).slice(0,7),b=sdia(m0+6*864e5).slice(0,7);
     if(a===b){if(a===ym)tm+=n;continue}
-    let later=0;for(let i=0;i<7;i++){const ds=sdia(m0+i*864e5);if(ds.slice(0,7)===b)later+=(D.dias&&D.dias[ds])||0}
+    let later=0,hay=0;for(let i=0;i<7;i++){const ds=sdia(m0+i*864e5),c=(D.dias&&D.dias[ds])||0;hay+=c;if(ds.slice(0,7)===b)later+=c}
+    if(!hay){/* semana sin datos por día (antes de la app): se reparte según los objetivos de cada día */
+      let pa=0,pb=0;for(let i=0;i<7;i++){const ds=sdia(m0+i*864e5),q=metaDia(ds);if(ds.slice(0,7)===b)pb+=q;else pa+=q}
+      later=pa+pb?Math.round(n*pb/(pa+pb)):0}
     later=Math.min(later,n);if(a===ym)tm+=n-later;else if(b===ym)tm+=later}
   return tm}
 function acur(){if(!D)return;const p=D.personas.find(x=>x.key===$("ap").value);$("acur").textContent=p?"Valor actual: "+(p.w[$("aw2").value]||0):""}
@@ -581,10 +586,10 @@ function renderDir(){
   $("dchl").innerHTML=`<span><i style="background:#ffd600"></i>Objetivo semanal cumplido</span><span><i style="background:#b8c0f6"></i>Por debajo del objetivo o antes del reto</span><span><i style="background:transparent;border-top:2px dashed #fff;border-radius:0;height:0;width:16px"></i>Objetivo de la semana</span><span><i style="background:rgba(255,255,255,.32)"></i>Semana en curso</span>`;
   /* Meses */
   const ms=[];ws.forEach(w=>{[sdia(lunes(w)).slice(0,7),sdia(lunes(w)+6*864e5).slice(0,7)].forEach(m=>{if(!ms.includes(m)&&m<=ym)ms.push(m)})});
-  const filas=ms.map(m=>({m,t:mesTotal(m)})).filter(r=>r.t>0||r.m===ym);
+  const filas=ms.map(m=>({m,t:OFICIAL[m]||mesTotal(m),of:!!OFICIAL[m]})).filter(r=>r.t>0||r.m===ym);
   $("dmes").innerHTML="<thead><tr><th>Mes</th><th>Cuentas</th><th>Objetivo</th><th>Cumplimiento</th></tr></thead><tbody>"+filas.map(r=>{
     const mi=+r.m.slice(5,7)-1,con=r.m>=START_DIA.slice(0,7),p=con?Math.round(r.t/GOAL_MES*100):0,act=r.m===ym;
-    return `<tr class="${act?"me":""}"><td>${MES[mi]}${act?" · en curso":""}</td><td class="tt">${fmtN(r.t)}</td><td>${con?fmtN(GOAL_MES):"–"}</td><td>${con?`<div style="display:flex;align-items:center;gap:10px"><div class="rb" style="flex:1"><i style="width:${Math.min(100,p)}%"></i></div><span>${p} %${p>=100?" 🏆":""}</span></div>`:"antes del reto"}</td></tr>`}).join("")+"</tbody>";
+    return `<tr class="${act?"me":""}"><td>${MES[mi]}${act?" · en curso":r.of?" · oficial":""}</td><td class="tt">${fmtN(r.t)}</td><td>${con?fmtN(GOAL_MES):"–"}</td><td>${con?`<div style="display:flex;align-items:center;gap:10px"><div class="rb" style="flex:1"><i style="width:${Math.min(100,p)}%"></i></div><span>${p} %${p>=100?" 🏆":""}</span></div>`:"antes del reto"}</td></tr>`}).join("")+"</tbody>";
   /* Calidad */
   const A=D.ana||{},C=(A.cal&&A.cal.t)||{si:0,no:0,pe:0},rv=C.si+C.no,tot=rv+C.pe;
   const barra=(c,cls)=>{const t=c.si+c.no+c.pe||1;return `<div class="qb${cls||""}"><i style="width:${c.si/t*100}%;background:#ffd600"></i><i style="width:${c.no/t*100}%;background:#ff8a80"></i><i style="width:${c.pe/t*100}%;background:rgba(255,255,255,.25)"></i></div>`};
@@ -605,7 +610,7 @@ function renderDir(){
     $("dheat").innerHTML=hh+"</div>";
     const top=ks.sort((a,b)=>HM[b]-HM[a])[0].split("-"),sumT=porDia.reduce((a,b)=>a+b,0),bd=porDia.indexOf(Math.max(...porDia));
     $("dheatm").textContent=`Amarillo: las franjas más fuertes. La franja más fuerte es el ${DSL[+top[0]-1]} de ${top[1]} a ${+top[1]+1} h. El ${DSL[bd]} concentra el ${Math.round(porDia[bd]/sumT*100)} % de las cuentas.`}
-  $("dnote").textContent="Cuentas por semana: recuento del equipo. Mes en curso, días, calidad y horarios: cuentas registradas en la app desde el 22 de octubre, sin las marcadas «No existe». Las cifras oficiales pueden variar ligeramente respecto a Tableau.";
+  $("dnote").textContent="Cuentas por semana: recuento del equipo. Mes en curso, días, calidad y horarios: cuentas registradas en la app desde el 22 de octubre, sin las marcadas «No existe». Los meses marcados «oficial» usan la cifra de Tableau (fuente Cajas).";
 }
 
 /* ---------- Modo TV (pantalla completa para presentar) ---------- */
