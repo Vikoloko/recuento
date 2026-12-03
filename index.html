@@ -398,7 +398,7 @@ tr.al td{background:rgba(255,90,79,.28)!important}
 <div id="st"></div>
 <script>
 const API="https://script.google.com/macros/s/AKfycbxsyKTobMG0Xu6h-yYWLCiCIvgH1b8eJtJMGPnBgf09KX9wAiHYkdG2gHBgHcQCX04V/exec";
-const GOAL_MES=1000,META=[0,30,30,30,30,30,75],START_DIA="2026-10-26",DSEM=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const GOALS={"2026-12":1200},goalMes=ym=>GOALS[ym]||1000,META=[0,30,30,30,30,30,75],START_DIA="2026-10-26",DSEM=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 /* ── Días especiales ──────────────────────────────────────────────
    DOMINGOS: meses en que se abre en domingo → objetivo de ese domingo.
    ESPECIALES: un día concreto con otro objetivo (0 = tienda cerrada).
@@ -432,10 +432,10 @@ function render(){
   const wkr=act().map(p=>({k:p.key,n:p.nombre,v:p.w[CW]||0})).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,"es")),topw=wkr.filter(r=>r.v>0).slice(0,3);
   $("pod").innerHTML=topw.length?topw.map((r,i)=>`<div class="pr${i===0?" first":""}${r.k===me?" me":""}"><span class="n">${i+1}</span><span class="nm">${esc(r.n)}</span><span class="v">${r.v}</span></div>`).join(""):'<div class="pe">Todavía nadie ha sumado esta semana. ¡Sé el primero! 🚀</div>';
   {const hk=D.hoy||sdia(Date.now()),ym=hk.slice(0,7),mo=+hk.slice(5,7)-1,y0=+hk.slice(0,4),tm=mesTotal(ym);
-   const pc=Math.min(100,tm/GOAL_MES*100),dl=Math.max(0,Math.round((Date.UTC(y0,mo+1,1)-udia(hk))/864e5)),fa=GOAL_MES-tm;
-   $("gl").textContent="Objetivo de "+MES[mo];$("gn").textContent=tm+" / "+GOAL_MES;$("gb").style.width=pc+"%";
+   const G=goalMes(ym),pc=Math.min(100,tm/G*100),dl=Math.max(0,Math.round((Date.UTC(y0,mo+1,1)-udia(hk))/864e5)),fa=G-tm;
+   $("gl").textContent="Objetivo de "+MES[mo];$("gn").textContent=tm+" / "+G;$("gb").style.width=pc+"%";
    $("goal").classList.toggle("ok",fa<=0);
-   $("gx").textContent=fa<=0?"🏆 ¡Objetivo cumplido! Ya son "+(tm-GOAL_MES)+" por encima":"Faltan "+fa+" cuentas"+(dl>0?" · quedan "+dl+" día"+(dl>1?"s":""):"")+" · "+Math.floor(pc)+"%"}
+   $("gx").textContent=fa<=0?"🏆 ¡Objetivo cumplido! Ya son "+(tm-G)+" por encima":"Faltan "+fa+" cuentas"+(dl>0?" · quedan "+dl+" día"+(dl>1?"s":""):"")+" · "+Math.floor(pc)+"%"}
   let rt="";
   if(mp){const ab=wkr.filter(r=>r.v>own),pos=ab.length+1,emp=wkr.some(r=>r.v===own&&r.k!==me);
     if(own===0&&wkr[0].v===0)rt="Sé el primero en sumar 🚀";
@@ -600,8 +600,8 @@ function mesDatos(ym){/* días con objetivo ya terminados (hasta ayer), cumplido
 const A0=()=>(D&&D.ana)||{};
 function renderDir(){
   if(!D||!(D.admin||D.dir))return;
-  const hoy=D.hoy,ym=hoy.slice(0,7),mo=+ym.slice(5,7)-1,tm=mesTotal(ym),md=mesDatos(ym),pc=Math.round(tm/GOAL_MES*100);
-  $("dk").innerHTML=`<div><b>${fmtN(tm)}</b><span>Cuentas en ${MES[mo]}</span><em>de ${fmtN(GOAL_MES)} · ${pc} %</em></div>`+
+  const hoy=D.hoy,ym=hoy.slice(0,7),mo=+ym.slice(5,7)-1,tm=mesTotal(ym),md=mesDatos(ym),G=goalMes(ym),pc=Math.round(tm/G*100);
+  $("dk").innerHTML=`<div><b>${fmtN(tm)}</b><span>Cuentas en ${MES[mo]}</span><em>de ${fmtN(G)} · ${pc} %</em></div>`+
     `<div><b>${md.dObj?md.media.toFixed(1).replace(".",","):"–"}</b><span>Media por día</span><em>días con objetivo, hasta ayer</em></div>`+
     `<div><b>${md.dOk}/${md.dObj}</b><span>Días con objetivo cumplido</span><em>${md.dObj?Math.round(md.dOk/md.dObj*100)+" % de los días":"aún sin días cerrados"}</em></div>`+
     `<div><b>${md.best?md.best.c:"–"}</b><span>Mejor día del mes</span><em>${md.best?fdia(md.best.ds):"–"}</em></div>`;
@@ -622,8 +622,8 @@ function renderDir(){
   const ms=[];ws.forEach(w=>{[sdia(lunes(w)).slice(0,7),sdia(lunes(w)+6*864e5).slice(0,7)].forEach(m=>{if(!ms.includes(m)&&m<=ym)ms.push(m)})});
   const filas=ms.map(m=>{const o=oficial(m);return{m,t:o||mesTotal(m),of:!!o}}).filter(r=>r.t>0||r.m===ym);
   $("dmes").innerHTML="<thead><tr><th>Mes</th><th>Cuentas</th><th>Objetivo</th><th>Cumplimiento</th></tr></thead><tbody>"+filas.map(r=>{
-    const mi=+r.m.slice(5,7)-1,con=r.m>=START_DIA.slice(0,7),p=con?Math.round(r.t/GOAL_MES*100):0,act=r.m===ym;
-    return `<tr class="${act?"me":""}"><td>${MES[mi]}${act?" · en curso":r.of?" · oficial":""}</td><td class="tt">${fmtN(r.t)}</td><td>${con?fmtN(GOAL_MES):"–"}</td><td>${con?`<div style="display:flex;align-items:center;gap:10px"><div class="rb" style="flex:1"><i style="width:${Math.min(100,p)}%"></i></div><span>${p} %${p>=100?" 🏆":""}</span></div>`:"antes del reto"}</td></tr>`}).join("")+"</tbody>";
+    const mi=+r.m.slice(5,7)-1,con=r.m>=START_DIA.slice(0,7),p=con?Math.round(r.t/goalMes(r.m)*100):0,act=r.m===ym;
+    return `<tr class="${act?"me":""}"><td>${MES[mi]}${act?" · en curso":r.of?" · oficial":""}</td><td class="tt">${fmtN(r.t)}</td><td>${con?fmtN(goalMes(r.m)):"–"}</td><td>${con?`<div style="display:flex;align-items:center;gap:10px"><div class="rb" style="flex:1"><i style="width:${Math.min(100,p)}%"></i></div><span>${p} %${p>=100?" 🏆":""}</span></div>`:"antes del reto"}</td></tr>`}).join("")+"</tbody>";
   /* App vs Tableau: la app nunca debería superar al Tableau en un día cerrado */
   {const T=A0().tab||{},dias=D.dias||{},tk=Object.keys(T).filter(k=>k>=START_DIA&&k<hoy).sort();
    if(!tk.length)$("dtab").innerHTML='<div class="pe">Aún no hay datos de Tableau cargados.</div>';
@@ -678,9 +678,9 @@ function renderTV(){
   $("tvhs").textContent=m?(n>=m?"🏆 ¡Objetivo de hoy cumplido!":"Faltan "+(m-n)+" para el objetivo de hoy"):"Hoy sin objetivo";
   $("tvhb").style.width=(m?Math.min(100,n/m*100):0)+"%";$("tvhoyc").classList.toggle("y",!!m&&n>=m);
   $("tvml").textContent="Objetivo de "+MES[mo];
-  $("tvmes").innerHTML=`${fmtN(tm)}<small> / ${fmtN(GOAL_MES)}</small>`;
-  const fa=GOAL_MES-tm;$("tvms").textContent=fa<=0?"🏆 ¡Objetivo del mes cumplido!":"Faltan "+fmtN(fa)+" cuentas · "+Math.floor(tm/GOAL_MES*100)+" %";
-  $("tvmb").style.width=Math.min(100,tm/GOAL_MES*100)+"%";
+  const G=goalMes(ym);$("tvmes").innerHTML=`${fmtN(tm)}<small> / ${fmtN(G)}</small>`;
+  const fa=G-tm;$("tvms").textContent=fa<=0?"🏆 ¡Objetivo del mes cumplido!":"Faltan "+fmtN(fa)+" cuentas · "+Math.floor(tm/G*100)+" %";
+  $("tvmb").style.width=Math.min(100,tm/G*100)+"%";
   const wk=act().map(p=>({n:corto(p),v:p.w[D.semana]||0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,"es")).slice(0,3);
   $("tvpod").innerHTML=wk.length?wk.map((r,i)=>`<div class="pr${i===0?" first":""}"><span class="n">${i+1}</span><span class="nm">${esc(r.n)}</span><span class="v">${r.v}</span></div>`).join(""):'<div class="pe">Aún nadie esta semana</div>';
   let rec=0,rw=0;for(let w=D.start;w<=D.semana;w++){const t=semTotal(w);if(t>rec){rec=t;rw=w}}
@@ -745,16 +745,16 @@ $("dueladd").onclick=()=>{if(!duP)return;duP.push(["",""]);renderDuelAdm()};
 $("duelsave").onclick=async()=>{const pr=duP.filter(p=>p[0]&&p[1]);if(pr.some(p=>p[0]===p[1])){msg("Una pareja tiene a la misma persona dos veces.",1);return}
   const ok=await post({duelos:{f:duF,pares:pr}});if(ok){duP=null;renderDuelAdm()}};
 
-/* ---------- Hitos del mes: 250, 500, 750 y 1.000 ---------- */
-const HITOS=[250,500,750,1000];
+/* ---------- Hitos del mes: cada cuarto del objetivo (250, 500, 750, 1.000 · en diciembre 300, 600, 900, 1.200) ---------- */
+const hitosDe=ym=>[.25,.5,.75,1].map(f=>Math.round(goalMes(ym)*f));
 function hitos(){
   if(!D||!D.hoy||(D.dir&&!tvOn))return;
-  const ym=D.hoy.slice(0,7),tm=mesTotal(ym),h=HITOS.filter(x=>tm>=x).pop();if(!h)return;
+  const ym=D.hoy.slice(0,7),tm=mesTotal(ym),HITOS=hitosDe(ym),h=HITOS.filter(x=>tm>=x).pop();if(!h)return;
   let last=0;try{last=+(localStorage.getItem("hito:"+ym)||0)}catch(e){}
   if(h<=last)return;try{localStorage.setItem("hito:"+ym,String(h))}catch(e){}
   setTimeout(()=>{const mo=+ym.slice(5,7)-1,nx=HITOS.find(x=>x>h);
     $("hie").textContent="¡HITO DE "+MES[mo].toUpperCase()+"!";$("hin").textContent=fmtN(h);
-    $("his").textContent=h>=GOAL_MES?"¡Objetivo del mes cumplido! Equipazo 🏆":"Siguiente meta: "+fmtN(nx)+" · ¡vamos equipo!";
+    $("his").textContent=h>=goalMes(ym)?"¡Objetivo del mes cumplido! Equipazo 🏆":"Siguiente meta: "+fmtN(nx)+" · ¡vamos equipo!";
     $("hito").hidden=false;boom();setTimeout(boom,400);setTimeout(boom,800)},document.getElementById("splash")?1900:250)}
 $("hito").onclick=()=>{$("hito").hidden=true};
 
