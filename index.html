@@ -282,6 +282,22 @@ tr.al td{background:rgba(255,90,79,.28)!important}
 .dl .r b{font:italic 900 26px/1 var(--ff);font-variant-numeric:tabular-nums}
 .dl .r .w{color:var(--yel)}
 .dl .r small{grid-column:1/-1;text-align:center;color:var(--light);font-size:12px;text-transform:none;letter-spacing:0;font-weight:600}
+/* ---- Novedades ---- */
+.nov{background:var(--deep);border-radius:12px;padding:16px;margin-bottom:24px}
+.nov[hidden]{display:none}
+.nov .nt{font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--light);margin-bottom:4px}
+.nov .ni{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);font-weight:600;font-size:14px;line-height:1.45;color:#fff}
+.nov .ni:first-child{border-top:0}
+.nov .ni .ic{flex:none;font-size:18px;line-height:1.25;width:22px;text-align:center}
+.nov .ni b{color:var(--yel)}
+.nov .ni small{display:block;color:var(--light);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px}
+.nov .ni.av{background:var(--yel);color:var(--blue);border:0;border-radius:10px;padding:11px 12px;margin:6px 0}
+.nov .ni.av small,.nov .ni.av b{color:var(--blue)}
+.nov .new{display:inline-block;background:var(--yel);color:var(--blue);font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:6px;letter-spacing:.08em;vertical-align:1px}
+.nov .ni.av .new{background:var(--blue);color:var(--yel)}
+#novt{font:inherit;color:var(--tx);background:#fff;border:1px solid var(--ln);border-radius:8px;padding:10px;width:100%;margin-top:10px;resize:vertical}
+.nl{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--ln);font-size:14px}
+.nl .tag{margin-right:6px}
 @media(max-width:640px){.dk{grid-template-columns:1fr 1fr;gap:8px}.dk b{font-size:26px}.qr{grid-template-columns:70px 1fr 48px}}
 @media(max-width:640px){.seg button{padding:8px 9px;font-size:13px}.kpis{gap:8px}.kpis div{padding:10px 11px}.kpis b{font-size:26px}.kpis span{font-size:9.5px;letter-spacing:.06em;line-height:1.2;display:block;margin-top:2px}.grid{grid-template-columns:1fr 1fr}.grid .pri{grid-column:1/-1}.hero{align-items:stretch}.acts{max-width:none}}
 </style></head><body>
@@ -300,6 +316,8 @@ tr.al td{background:rgba(255,90,79,.28)!important}
 <section class="goal" id="hoy" hidden><div class="gh"><b id="hl">Hoy</b><span id="hn"></span></div><div class="gt"><i id="hb" style="width:0"></i></div><div class="gm" id="hx"></div></section>
 <section class="goal" id="goal"><div class="gh"><b id="gl">Objetivo del mes</b><span id="gn"></span></div><div class="gt"><i id="gb" style="width:0"></i></div><div class="gm" id="gx"></div></section>
 </div>
+
+<section class="nov" id="nov" hidden><div class="nt">📣 NOVEDADES</div><div id="novl"></div></section>
 
 <section class="pub"><h2 class="ht">Podio de la semana</h2><div class="pod" id="pod"></div></section>
 
@@ -347,6 +365,13 @@ tr.al td{background:rgba(255,90,79,.28)!important}
   <div class="inf-w" id="duelf"></div>
   <div id="duell"></div>
   <div class="row2" style="justify-content:flex-start;margin-top:12px"><button class="ghost" id="dueladd">+ Añadir pareja</button><button class="pri" id="duelsave">Guardar parejas</button></div>
+</section>
+
+<section class="panel" id="novp" hidden>
+  <h2>Novedades</h2><div class="mut">Los avisos salen arriba en Inicio para todo el equipo hasta la fecha que elijas (sin fecha, hasta que los borres). Los consejos van rotando, uno por semana. Las noticias automáticas (ganador de la semana, récords, hitos…) las escribe la app sola.</div>
+  <textarea id="novt" maxlength="240" rows="3" placeholder="Escribe un aviso o un consejo…"></textarea>
+  <div class="grid" style="grid-template-columns:auto auto 1fr auto"><select id="novk"><option value="aviso">Aviso</option><option value="consejo">Consejo</option></select><span class="mut">Hasta</span><input type="date" id="novh"><button class="pri" id="novadd">Publicar</button></div>
+  <div id="novlst" style="margin-top:12px"></div>
 </section>
 
 <section class="panel" id="infp" hidden>
@@ -464,7 +489,7 @@ function render(){
   opt("aw2",ws.slice().reverse().map(w=>`<option value="${w}">Semana ${w}</option>`).join(""));
   opt("ap",act().map(p=>`<option value="${p.key}">${p.nombre}</option>`).join(""));
   if(!$("aw2").dataset.set){$("aw2").value=CW;$("aw2").dataset.set=1}
-  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderDuelAdm();
+  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderDuelAdm();renderNov();renderNovAdm();
   $("mas").disabled=!mp||busy;$("des").disabled=!mp||own<=0||busy;$("ab").disabled=!mp||busy;$("aq").disabled=!mp||busy;$("ab2").disabled=busy;
 }
 /* Cuentas de un MES NATURAL ("aaaa-mm"). Las semanas que cruzan de mes se reparten con las cuentas de cada día */
@@ -744,6 +769,55 @@ $("duell").onclick=e=>{const b=e.target.closest("button[data-x]");if(!b)return;d
 $("dueladd").onclick=()=>{if(!duP)return;duP.push(["",""]);renderDuelAdm()};
 $("duelsave").onclick=async()=>{const pr=duP.filter(p=>p[0]&&p[1]);if(pr.some(p=>p[0]===p[1])){msg("Una pareja tiene a la misma persona dos veces.",1);return}
   const ok=await post({duelos:{f:duF,pares:pr}});if(ok){duP=null;renderDuelAdm()}};
+
+/* ---------- Novedades: avisos de Iker, noticias automáticas y consejo de la semana ---------- */
+function novAuto(){
+  const out=[],hoy=D.hoy,CW=D.semana,LW=CW-1,P=act();
+  /* Último día con cuentas */
+  const ds=Object.keys(D.dias||{}).filter(d=>d<hoy&&D.dias[d]>0).sort(),ul=ds[ds.length-1];
+  if(ul){const n=D.dias[ul],ayer=sdia(udia(hoy)-864e5)===ul,mes=ds.filter(d=>d.slice(0,7)===ul.slice(0,7)),best=mes.length>=3&&n===Math.max(...mes.map(d=>D.dias[d]));
+    out.push({o:1,ic:best?"🔥":"📊",t:`${ayer?"Ayer":"El "+fdia(ul)} hicimos <b>${n}</b> cuenta${n===1?"":"s"}${best?", ¡el mejor día del mes!":"."}`,k:"d"+ul})}
+  /* Hito del mes */
+  const ym=hoy.slice(0,7),tm=mesTotal(ym),H=hitosDe(ym),h=H.filter(x=>tm>=x).pop(),mo=MES[+ym.slice(5,7)-1];
+  if(h)out.push({o:2,ic:"🎯",t:h>=goalMes(ym)?`¡Objetivo de ${mo} cumplido! Ya llevamos <b>${fmtN(tm)}</b> cuentas.`:`Hito de ${mo}: ya hemos pasado las <b>${fmtN(h)}</b> cuentas. Siguiente meta: ${fmtN(H.find(x=>x>h))}.`,k:"h"+ym+"-"+h});
+  /* Ganador de la semana pasada */
+  const lw=P.map(p=>({p,v:p.w[LW]||0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
+  if(lw.length){const tie=lw.filter(r=>r.v===lw[0].v);
+    out.push({o:3,ic:"🏆",t:tie.length>1?`${tie.map(r=>esc(corto(r.p))).join(" y ")} ganaron la semana ${LW} con <b>${lw[0].v}</b> cuentas.`:`${esc(corto(lw[0].p))} ganó la semana ${LW} con <b>${lw[0].v}</b> cuentas.`,k:"w"+LW})}
+  /* Récords personales de la semana pasada (mínimo 5 cuentas y 3 semanas anteriores con datos) */
+  P.map(p=>{const v=p.w[LW]||0,prev=Object.entries(p.w).filter(([w,n])=>+w<LW&&n>0).map(([,n])=>n);return{p,v,ok:v>=5&&prev.length>=3&&v>Math.max(...prev)}})
+   .filter(r=>r.ok).sort((a,b)=>b.v-a.v).slice(0,2)
+   .forEach(r=>out.push({o:4,ic:"🚀",t:`Nuevo récord personal de ${esc(corto(r.p))}: <b>${r.v}</b> cuentas en la semana ${LW}.`,k:"r"+r.p.key+"-"+LW}));
+  /* Totales personales: cada 100 cuentas desde que empezamos (si se ha cruzado esta semana o la pasada) */
+  P.map(p=>{const t=sum(p.w),b=t-(p.w[CW]||0)-(p.w[LW]||0),m=Math.floor(t/100)*100;return{p,m,ok:m>=100&&b<m}})
+   .filter(r=>r.ok).sort((a,b)=>b.m-a.m).slice(0,2)
+   .forEach(r=>out.push({o:6,ic:"👏",t:`${esc(corto(r.p))} ya ha superado las <b>${r.m}</b> cuentas desde que empezamos.`,k:"t"+r.p.key+"-"+r.m}));
+  /* Mejor hora de hoy (mapa de calor del equipo) */
+  if(D.franja&&metaDia(hoy)){const hh=D.franja[0];out.push({o:5,ic:"⏰",t:`Hoy es ${DSEM[new Date(udia(hoy)).getUTCDay()]}: nuestra mejor hora suele ser de <b>${hh} a ${hh+1} h</b>.`,k:"f"+hoy})}
+  return out.sort((a,b)=>a.o-b.o)}
+const novSes=new Set();
+function renderNov(){
+  const e=$("nov");if(!D||!D.yo){e.hidden=true;return}
+  const N=D.noticias||[],av=N.filter(n=>n.tipo==="aviso"&&(!n.hasta||n.hasta>=D.hoy)),cs=N.filter(n=>n.tipo==="consejo").sort((a,b)=>a.id<b.id?-1:1);
+  const it=av.map(n=>({ic:"📌",t:esc(n.texto),s:"Aviso",k:"a"+n.id,av:1})).concat(novAuto().slice(0,4));
+  if(cs.length){const c=cs[D.semana%cs.length];it.push({ic:"💡",t:esc(c.texto),s:"Consejo de la semana",k:"c"+c.id+"-"+D.semana})}
+  if(!it.length){e.hidden=true;return}
+  let seen=[];try{seen=JSON.parse(localStorage.getItem("nov:vistos")||"[]")}catch(x){}
+  const sv=new Set(seen);it.forEach(i=>{if(!sv.has(i.k))novSes.add(i.k)});
+  $("novl").innerHTML=it.map(i=>`<div class="ni${i.av?" av":""}"><span class="ic">${i.ic}</span><div>${i.s?`<small>${i.s}${novSes.has(i.k)?'<span class="new">NUEVO</span>':""}</small>`:""}${i.t}${!i.s&&novSes.has(i.k)?'<span class="new">NUEVO</span>':""}</div></div>`).join("");
+  e.hidden=false;
+  try{localStorage.setItem("nov:vistos",JSON.stringify([...new Set(seen.concat(it.map(i=>i.k)))].slice(-300)))}catch(x){}}
+function renderNovAdm(){
+  const on=!!(D&&D.admin);$("novp").hidden=!on;if(!on)return;
+  const N=(D.noticias||[]).slice().sort((a,b)=>a.tipo===b.tipo?(a.f<b.f?1:-1):a.tipo==="aviso"?-1:1);
+  $("novlst").innerHTML=N.length?N.map(n=>{const cad=n.tipo==="aviso"&&n.hasta&&n.hasta<D.hoy;
+    return `<div class="nl"><div><span class="tag ${n.tipo==="aviso"?"si":"nc"}">${n.tipo==="aviso"?"Aviso":"Consejo"}</span>${cad?'<span class="tag no">Caducado</span>':""}${esc(n.texto)}<div class="mut">${n.hasta?"Hasta el "+fdia(n.hasta):n.tipo==="aviso"?"Sin fecha de fin":"Rota con los demás consejos"}</div></div><button class="ghost" data-del="${esc(n.id)}">Borrar</button></div>`}).join("")
+    :'<div class="mut">Aún no hay avisos ni consejos.</div>'}
+$("novadd").onclick=async()=>{const t=$("novt").value.trim();if(t.length<3){msg("Escribe el texto de la novedad.",1);return}
+  const ok=await post({noticia:{tipo:$("novk").value,texto:t,hasta:$("novh").value||""}});if(ok){$("novt").value="";$("novh").value="";msg("Novedad publicada")}};
+$("novlst").onclick=async e=>{const b=e.target.closest("button[data-del]");if(!b)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent="¿Seguro?";setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent="Borrar"}},4000);return}
+  await post({noticia:{del:b.dataset.del}})};
 
 /* ---------- Hitos del mes: cada cuarto del objetivo (250, 500, 750, 1.000 · en diciembre 300, 600, 900, 1.200) ---------- */
 const hitosDe=ym=>[.25,.5,.75,1].map(f=>Math.round(goalMes(ym)*f));
