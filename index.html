@@ -795,7 +795,7 @@ function novAuto(){
   /* Mejor hora de hoy (mapa de calor del equipo) */
   if(D.franja&&metaDia(hoy)){const hh=D.franja[0];out.push({o:5,ic:"⏰",t:`Hoy es ${DSEM[new Date(udia(hoy)).getUTCDay()]}: nuestra mejor hora suele ser de <b>${hh} a ${hh+1} h</b>.`,k:"f"+hoy})}
   return out.sort((a,b)=>a.o-b.o)}
-const novSes=new Set();
+const novSes=new Set();let novBorrando="";
 function renderNov(){
   const e=$("nov");if(!D||!D.yo){e.hidden=true;return}
   const N=D.noticias||[],av=N.filter(n=>n.tipo==="aviso"&&(!n.hasta||n.hasta>=D.hoy)),cs=N.filter(n=>n.tipo==="consejo").sort((a,b)=>a.id<b.id?-1:1);
@@ -810,14 +810,16 @@ function renderNov(){
 function renderNovAdm(){
   const on=!!(D&&D.admin);$("novp").hidden=!on;if(!on)return;
   const N=(D.noticias||[]).slice().sort((a,b)=>a.tipo===b.tipo?(a.f<b.f?1:-1):a.tipo==="aviso"?-1:1);
+  $("novadd").disabled=!!busy;
   $("novlst").innerHTML=N.length?N.map(n=>{const cad=n.tipo==="aviso"&&n.hasta&&n.hasta<D.hoy;
-    return `<div class="nl"><div><span class="tag ${n.tipo==="aviso"?"si":"nc"}">${n.tipo==="aviso"?"Aviso":"Consejo"}</span>${cad?'<span class="tag no">Caducado</span>':""}${esc(n.texto)}<div class="mut">${n.hasta?"Hasta el "+fdia(n.hasta):n.tipo==="aviso"?"Sin fecha de fin":"Rota con los demás consejos"}</div></div><button class="ghost" data-del="${esc(n.id)}">Borrar</button></div>`}).join("")
+    return `<div class="nl"><div><span class="tag ${n.tipo==="aviso"?"si":"nc"}">${n.tipo==="aviso"?"Aviso":"Consejo"}</span>${cad?'<span class="tag no">Caducado</span>':""}${esc(n.texto)}<div class="mut">${n.hasta?"Hasta el "+fdia(n.hasta):n.tipo==="aviso"?"Sin fecha de fin":"Rota con los demás consejos"}</div></div><button class="ghost" data-del="${esc(n.id)}"${busy?" disabled":""}>${novBorrando===n.id?"Borrando…":"Borrar"}</button></div>`}).join("")
     :'<div class="mut">Aún no hay avisos ni consejos.</div>'}
-$("novadd").onclick=async()=>{const t=$("novt").value.trim();if(t.length<3){msg("Escribe el texto de la novedad.",1);return}
+$("novadd").onclick=async()=>{if(busy)return;const t=$("novt").value.trim();if(t.length<3){msg("Escribe el texto de la novedad.",1);return}
   const ok=await post({noticia:{tipo:$("novk").value,texto:t,hasta:$("novh").value||""}});if(ok){$("novt").value="";$("novh").value="";msg("Novedad publicada")}};
-$("novlst").onclick=async e=>{const b=e.target.closest("button[data-del]");if(!b)return;
-  if(!b.dataset.ok){b.dataset.ok=1;b.textContent="¿Seguro?";setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent="Borrar"}},4000);return}
-  await post({noticia:{del:b.dataset.del}})};
+$("novlst").onclick=async e=>{const b=e.target.closest("button[data-del]");if(!b||busy||novBorrando)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent="¿Seguro?";setTimeout(()=>{if(b.isConnected&&!novBorrando){delete b.dataset.ok;b.textContent="Borrar"}},4000);return}
+  novBorrando=b.dataset.del;b.textContent="Borrando…";b.disabled=true;
+  try{const ok=await post({noticia:{del:novBorrando}});if(ok)msg("Borrado")}finally{novBorrando="";renderNovAdm()}};
 
 /* ---------- Hitos del mes: cada cuarto del objetivo (250, 500, 750, 1.000 · en diciembre 300, 600, 900, 1.200) ---------- */
 const hitosDe=ym=>[.25,.5,.75,1].map(f=>Math.round(goalMes(ym)*f));
