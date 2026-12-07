@@ -658,9 +658,16 @@ function renderDir(){
        `<div><b>${al.length}</b><span>Días con alarma</span><em>${al.length?"la app registró más que Tableau":"ningún día supera al Tableau ✓"}</em></div>`+
        `<div><b>${fdia(tk.at(-1)).replace(/^\S+ /,"")}</b><span>Último día con datos</span><em>Tableau va con un día de retraso</em></div></section>`;
      h+=Object.keys(pm).sort().map(m=>`<div class="qr"><span>${MES[+m.slice(5,7)-1]}</span><div class="qb s"><i style="width:${Math.min(100,pm[m].a/(pm[m].t||1)*100)}%;background:#ffd600"></i></div><span>${pm[m].t?Math.round(pm[m].a/pm[m].t*100):0} %</span></div>`).join("");
-     const ult=tk.slice(-31).reverse();
-     h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Día</th><th>Tableau</th><th>App</th><th>Sin apuntar</th><th>Estado</th></tr></thead><tbody>`+ult.map(k=>{const t=T[k],a=dias[k]||0,bad=a>t;
-       return `<tr class="${bad?"al":""}"><td>${fdia(k)}</td><td>${t}</td><td>${a}</td><td>${bad?"–":t-a}</td><td>${bad?'<span class="al-t">⚠ Revisar (+'+(a-t)+')</span>':'<span class="ok-t">✓</span>'}</td></tr>`}).join("")+"</tbody></table></div>";
+     /* Por semanas (lunes a domingo, como la app): las 6 últimas, la más reciente arriba */
+     const W={},cor=d=>d.getUTCDate()+" "+MES[d.getUTCMonth()].slice(0,3);
+     tk.forEach(k=>{const u=udia(k),m=u-((new Date(u).getUTCDay()+6)%7)*864e5;const g=W[m]=W[m]||{t:0,a:0,n:0,al:[]};
+       const t=T[k],a=dias[k]||0;g.t+=t;g.a+=a;g.n++;if(a>t)g.al.push(fdia(k).replace(/^\S+ /,"")+" (+"+(a-t)+")")});
+     const wks=Object.keys(W).map(Number).sort((x,y)=>y-x).slice(0,6);
+     h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Semana</th><th>Tableau</th><th>App</th><th>Sin apuntar</th><th>Cobertura</th><th>Estado</th></tr></thead><tbody>`+wks.map(m=>{const g=W[m],
+       n=Math.round((m-lunes(1))/6048e5)+1,fin=new Date(m+6*864e5),inc=g.n<7;
+       return `<tr class="${g.al.length?"al":""}"><td>S${n} · ${cor(new Date(m))} – ${cor(fin)}${inc?' <span class="mut">('+g.n+(g.n===1?' día':' días')+' con datos)</span>':""}</td><td>${g.t}</td><td>${g.a}</td><td>${Math.max(0,g.t-g.a)}</td><td>${g.t?Math.round(g.a/g.t*100):0} %</td><td>${g.al.length?'<span class="al-t">⚠ '+g.al.length+(g.al.length===1?' día':' días')+'</span>':'<span class="ok-t">✓</span>'}</td></tr>`}).join("")+"</tbody></table></div>";
+     const rv=wks.filter(m=>W[m].al.length).map(m=>"S"+(Math.round((m-lunes(1))/6048e5)+1)+": "+W[m].al.join(", "));
+     if(rv.length)h+=`<div class="mut" style="margin-top:8px"><span class="al-t">⚠ Días a revisar</span> · ${rv.join(" · ")}</div>`;
      h+=`<div class="mut" style="margin-top:8px">Tableau cuenta todas las cuentas creadas en caja; la app, las que apunta el equipo. Si un día la app supera al Tableau, alguna cuenta apuntada no existe o está repetida (o se apuntó un día distinto del que se creó).</div>`;
      $("dtab").innerHTML=h}}
   /* Calidad */
