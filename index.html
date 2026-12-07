@@ -167,6 +167,17 @@ details summary{cursor:pointer;font-weight:700;color:var(--deep)}
 nav#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--deep);border-top:3px solid var(--yel);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
 nav#nav button{flex:1;max-width:240px;background:transparent;border:0;border-radius:0;color:var(--light);padding:9px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;position:relative}
 nav#nav button[hidden]{display:none}
+nav#nav button{min-width:0}nav#nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:440px){nav#nav button{font-size:10px;letter-spacing:.04em;padding-left:2px;padding-right:2px}nav#nav.many button{font-size:9px;letter-spacing:0}}
+.duel .lnk{display:inline-block;margin-top:10px;background:none;border:0;padding:0;color:var(--yel);font-weight:800;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.misd .md{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-weight:700}
+.misd .md:first-of-type{border-top:0}
+.misd .md .dd{font-size:12px;color:var(--light);letter-spacing:.06em;text-transform:uppercase}
+.misd .md .rv{text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.misd .md .sc{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font:italic 900 20px/1 var(--ff);font-variant-numeric:tabular-nums}
+.misd .md .sc small{display:block;font:700 11px/1.3 var(--ff);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.misd .md.g .sc small{color:var(--yel)}.misd .md.p .sc small{color:var(--light)}
+.misd .sub{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--light);text-transform:uppercase;margin:14px 0 2px}
 nav#nav button.on{color:var(--yel)}
 nav#nav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;background:var(--yel);margin-top:-3px}
 #splash{position:fixed;inset:0;z-index:100;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .45s ease,transform .45s ease}
@@ -342,7 +353,6 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 </section>
 
 <section class="duel" id="duelo" hidden></section>
-<section class="lga" id="liga" hidden></section>
 
 <div class="goals">
 <section class="goal" id="hoy" hidden><div class="gh"><b id="hl">Hoy</b><span id="hn"></span></div><div class="gt"><i id="hb" style="width:0"></i></div><div class="gm" id="hx"></div></section>
@@ -371,6 +381,12 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 <div class="view" id="v-cal" hidden>
 <section class="pub" id="calp" hidden><div class="cal-h"><h2 class="ht" id="calt">Calendario</h2><span class="racha" id="cr" hidden></span></div><div class="cal" id="cal"></div><div class="cal-m" id="calm"></div></section>
 <div class="pe" id="calno" hidden>El calendario aparecerá cuando se actualice el script de la hoja.</div>
+</div>
+
+<div class="view" id="v-duelos" hidden>
+<section class="duel" id="duelo2" hidden></section>
+<section class="lga" id="liga" hidden></section>
+<section class="lga" id="misd" hidden></section>
 </div>
 
 <div class="view" id="v-dir" hidden>
@@ -426,6 +442,7 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 </main>
 <nav id="nav">
 <button data-v="inicio" class="on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+<button data-v="duelos" id="nav-duelos" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg><span>Duelos</span></button>
 <button data-v="equipo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg><span>Equipo</span></button>
 <button data-v="cal"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendario</span></button>
 <button data-v="dir" id="nav-dir" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16l4-5 4 3 5-7"/></svg><span>Dirección</span></button>
@@ -487,7 +504,7 @@ function render(){
   const mp=D.personas.find(p=>p.key===me),own=mp?(mp.w[CW]||0):0;
   $("sem").textContent="Semana "+CW;
   $("who").textContent=mp?mp.nombre:D.dir?"Dirección":"Sin identificar";$("adm").hidden=!D.admin;$("adminp").hidden=!D.admin;$("nav-admin").hidden=!D.admin;
-  $("lk").hidden=!D.pinReq;$("nav-dir").hidden=!(D.admin||D.dir);document.querySelector('#nav [data-v="inicio"]').hidden=!!D.dir;
+  $("lk").hidden=!D.pinReq;$("nav-duelos").hidden=!(D.liga&&!D.dir);if($("nav-duelos").hidden&&view==="duelos")go(D.dir?"dir":"inicio");$("nav-dir").hidden=!(D.admin||D.dir);document.querySelector('#nav [data-v="inicio"]').hidden=!!D.dir;$("nav").classList.toggle("many",[...$("nav").children].filter(b=>!b.hidden).length>5);
   if(!D.admin&&view==="admin")go(D.dir?"dir":"inicio");if(D.dir&&view==="inicio")go("dir");if(!D.admin&&!D.dir&&view==="dir")go("inicio");
   $("mine").textContent=mp?own:"–";
   {const hp=D.hoyp,e=$("myhoy");if(mp&&hp){const n=hp[me]||0;e.innerHTML="Hoy: <b>"+n+"</b> cuenta"+(n===1?"":"s");e.hidden=false}else e.hidden=true}
@@ -526,7 +543,7 @@ function render(){
   opt("aw2",ws.slice().reverse().map(w=>`<option value="${w}">Semana ${w}</option>`).join(""));
   opt("ap",act().map(p=>`<option value="${p.key}">${p.nombre}</option>`).join(""));
   if(!$("aw2").dataset.set){$("aw2").value=CW;$("aw2").dataset.set=1}
-  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderLiga($("liga"),D&&!D.dir);renderLiga($("dliga"),D&&(D.dir||D.admin));renderDuelAdm();renderNov();renderNovAdm();
+  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderLiga($("liga"),D&&!D.dir);renderMisDuelos();renderLiga($("dliga"),D&&(D.dir||D.admin));renderDuelAdm();renderNov();renderNovAdm();
   $("mas").disabled=!mp||busy;$("des").disabled=!mp||own<=0||busy;$("ab").disabled=!mp||busy;$("aq").disabled=!mp||busy;$("ab2").disabled=busy;
 }
 /* Cuentas de un MES NATURAL ("aaaa-mm"). Las semanas que cruzan de mes se reparten con las cuentas de cada día */
@@ -773,7 +790,10 @@ function nomK(k){const p=D.personas.find(x=>x.key===k);return p?corto(p):k}
 function balanceSem(lst,me){const m0=sdia(lunes(D.semana));let g=0,e=0,p=0;
   lst.filter(d=>d.f>=m0&&d.f<D.hoy&&d.na!=null).forEach(d=>{const yo=d.a===me?d.na:d.nb,el=d.a===me?d.nb:d.na;if(yo>el)g++;else if(yo<el)p++;else e++});
   return (g+e+p)?`Esta semana: ${g} ganado${g!==1?"s":""} · ${e} empate${e!==1?"s":""} · ${p} perdido${p!==1?"s":""}`:""}
-function renderDuelo(){
+function renderDuelo(){renderDuelo0();const a=$("duelo"),b=$("duelo2");b.innerHTML=a.innerHTML;b.hidden=a.hidden;
+  if(!a.hidden&&D&&D.liga&&!D.dir)a.insertAdjacentHTML("beforeend",'<button class="lnk" data-go="duelos">Ver clasificación →</button>')}
+$("duelo").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+function renderDuelo0(){
   const e=$("duelo");if(!D||!D.duelos||!D.yo){e.hidden=true;return}
   const me=D.yo,hoy=D.hoy,mis=D.duelos.filter(d=>d.a===me||d.b===me),bal=balanceSem(mis,me),hd=mis.find(d=>d.f===hoy);
   if(hd){const riv=hd.a===me?hd.b:hd.a,yo=(hd.a===me?hd.na:hd.nb)||0,el=(hd.a===me?hd.nb:hd.na)||0,h=horaMadrid(),ini=hd.w.length?hd.w[0][0]:0,fin=hd.w.length?hd.w.at(-1)[1]:0;
@@ -813,6 +833,18 @@ function renderLiga(e,on){
     h+=`<div class="lgr"><div class="rt">${hoy?"Resultados de hoy":"Resultados del "+fdia(L.ult.f)}</div>`+L.ult.r.map(d=>
       `<div class="rr"><span class="${d.na>d.nb?"w":""}">${esc(nomK(d.a))}</span><b>${d.na} – ${d.nb}</b><span class="${d.nb>d.na?"w":""}">${esc(nomK(d.b))}</span></div>`).join("")+`</div>`}
   e.innerHTML=h;e.hidden=false}
+function renderMisDuelos(){
+  const e=$("misd");e.classList.add("misd");const me=D&&D.yo;if(!me||!D.liga||D.dir){e.hidden=true;return}
+  const hoy=D.hoy,h=horaMadrid(),mis=(D.duelos||[]).filter(d=>(d.a===me||d.b===me)&&d.f>=D.liga.desde&&d.w&&d.w.length);
+  const fin=d=>d.f<hoy||(d.f===hoy&&h>=d.w[d.w.length-1][1]+.25);
+  const pas=mis.filter(fin).sort((x,y)=>x.f<y.f?1:-1),prox=mis.filter(d=>!fin(d)).sort((x,y)=>x.f<y.f?-1:1);
+  if(!pas.length&&!prox.length){e.hidden=true;return}
+  const riv=d=>esc(nomK(d.a===me?d.b:d.a));
+  let o='<div class="lt">⚔️ TUS DUELOS</div>';
+  if(prox.length)o+='<div class="sub">Próximos</div>'+prox.map(d=>`<div class="md"><span class="dd">${d.f===hoy?"Hoy":fdia(d.f)}</span><span class="rv">vs ${riv(d)}</span><span class="sc" style="font-size:14px;font-style:normal">${fw(d.w)}</span></div>`).join("");
+  if(pas.length)o+='<div class="sub">Jugados</div>'+pas.map(d=>{const y=d.a===me?d.na||0:d.nb||0,r=d.a===me?d.nb||0:d.na||0,c=y>r?"g":y<r?"p":"e";
+    return `<div class="md ${c}"><span class="dd">${d.f===hoy?"Hoy":fdia(d.f)}</span><span class="rv">vs ${riv(d)}</span><span class="sc">${y} – ${r}<small>${c==="g"?"Ganado · 3 pts":c==="p"?"Perdido · 0 pts":"Empate · 1 pt"}</small></span></div>`}).join("");
+  e.innerHTML=o;e.hidden=false}
 let duF="",duP=null;
 function renderDuelAdm(){
   const on=!!(D&&D.admin&&D.trab);$("duelp").hidden=!on;if(!on)return;
