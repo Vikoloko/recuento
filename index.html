@@ -218,7 +218,7 @@ nav#nav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;
 .hm .c.z{color:transparent}
 .hm .l{display:flex;align-items:center}
 .hm .hh{text-align:center}
-tr.al td{background:rgba(255,90,79,.28)!important}
+tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var(--blue)!important} /* opaco: la 1.ª columna fija no deja ver lo de debajo */
 .ok-t{color:var(--yel);font-weight:800}.al-t{color:#ffb4ad;font-weight:800}
 .dk.k3{grid-template-columns:repeat(3,1fr)}
 .dnote{font-size:12px;color:var(--light);margin:4px 0 26px;line-height:1.5}
@@ -299,10 +299,15 @@ tr.al td{background:rgba(255,90,79,.28)!important}
 .nl{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--ln);font-size:14px}
 .nl .tag{margin-right:6px}
 #dtab tr.wk-r{cursor:pointer}
-#dtab tr.wk-r:hover td{background:rgba(255,255,255,.06)}
+#dtab tr.wk-r:hover td{background:linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,.06)),var(--blue)}
 #dtab .car{display:inline-block;width:14px;color:var(--yel)}
-#dtab tr.dd td{font-size:13px;padding-top:6px;padding-bottom:6px;background:rgba(0,0,0,.12)}
+#dtab tr.dd td{font-size:13px;padding-top:6px;padding-bottom:6px;background:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),var(--blue)}
 #dtab tr.dd td:first-child{padding-left:30px;text-transform:none;font-weight:600}
+#dtab th:first-child,#dtab td:first-child{min-width:0;width:1%;white-space:nowrap}
+#dtab .tsm{display:none}
+#dtab .wkd{display:block;font-size:11px;font-weight:600;color:var(--light);text-transform:none;letter-spacing:0;padding-left:14px;margin-top:2px}
+@media (max-width:600px){#dtab th:nth-child(4),#dtab td:nth-child(4){display:none}#dtab th,#dtab td{padding-left:7px;padding-right:7px}#dtab th{letter-spacing:.04em}#dtab td:not(:first-child){font-size:15px}#dtab tr.dd td:first-child{padding-left:20px}#dtab .tlg{display:none}#dtab .tsm{display:inline}}
+@media (max-width:380px){#dtab th,#dtab td{padding-left:5px;padding-right:5px}#dtab tr.dd td:first-child{padding-left:16px}}
 @media(max-width:640px){.dk{grid-template-columns:1fr 1fr;gap:8px}.dk b{font-size:26px}.qr{grid-template-columns:70px 1fr 48px}}
 @media(max-width:640px){.seg button{padding:8px 9px;font-size:13px}.kpis{gap:8px}.kpis div{padding:10px 11px}.kpis b{font-size:26px}.kpis span{font-size:9.5px;letter-spacing:.06em;line-height:1.2;display:block;margin-top:2px}.grid{grid-template-columns:1fr 1fr}.grid .pri{grid-column:1/-1}.hero{align-items:stretch}.acts{max-width:none}}
 </style></head><body>
@@ -668,10 +673,10 @@ function renderDir(){
      tk.forEach(k=>{const u=udia(k),m=u-((new Date(u).getUTCDay()+6)%7)*864e5;const g=W[m]=W[m]||{t:0,a:0,n:0,al:[]};
        const t=T[k],a=dias[k]||0;g.t+=t;g.a+=a;g.n++;(g.d=g.d||[]).push(k);if(a>t)g.al.push(fdia(k).replace(/^\S+ /,"")+" (+"+(a-t)+")")});
      const wks=Object.keys(W).map(Number).sort((x,y)=>y-x).slice(0,6);
-     h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Semana</th><th>Tableau</th><th>App</th><th>Sin apuntar</th><th>Cobertura</th><th>Estado</th></tr></thead><tbody>`+wks.map(m=>{const g=W[m],
+     h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Semana</th><th>Tableau</th><th>App</th><th>Sin apuntar</th><th><span class="tlg">Cobertura</span><span class="tsm">%</span></th><th><span class="tlg">Estado</span><span class="tsm">✓</span></th></tr></thead><tbody>`+wks.map(m=>{const g=W[m],
        n=Math.round((m-lunes(1))/6048e5)+1,fin=new Date(m+6*864e5),inc=g.n<7;
-       const ab=dtabAb.has(m),det=ab?g.d.map(k=>{const t=T[k],a=dias[k]||0,bad=a>t;return `<tr class="dd${bad?" al":""}"><td>${fdia(k)}</td><td>${t}</td><td>${a}</td><td>${bad?"–":t-a}</td><td>${t?Math.round(a/t*100)+" %":"–"}</td><td>${bad?'<span class="al-t">⚠ +'+(a-t)+'</span>':'<span class="ok-t">✓</span>'}</td></tr>`}).join(""):"";
-       return `<tr class="wk-r${g.al.length?" al":""}" data-wk="${m}"><td><span class="car">${ab?"▾":"▸"}</span> S${n} · ${cor(new Date(m))} – ${cor(fin)}${inc?' <span class="mut">('+g.n+(g.n===1?' día':' días')+' con datos)</span>':""}</td><td>${g.t}</td><td>${g.a}</td><td>${Math.max(0,g.t-g.a)}</td><td>${g.t?Math.round(g.a/g.t*100):0} %</td><td>${g.al.length?'<span class="al-t">⚠ '+g.al.length+(g.al.length===1?' día':' días')+'</span>':'<span class="ok-t">✓</span>'}</td></tr>`+det}).join("")+"</tbody></table></div>";
+       const ab=dtabAb.has(m),det=ab?g.d.map(k=>{const t=T[k],a=dias[k]||0,bad=a>t;const dd=new Date(udia(k));return `<tr class="dd${bad?" al":""}"><td><span class="tlg">${fdia(k)}</span><span class="tsm">${DSEM[dd.getUTCDay()].slice(0,3)} ${dd.getUTCDate()}</span></td><td>${t}</td><td>${a}</td><td>${bad?"–":t-a}</td><td>${t?Math.round(a/t*100)+" %":"–"}</td><td>${bad?'<span class="al-t">⚠ +'+(a-t)+'</span>':'<span class="ok-t">✓</span>'}</td></tr>`}).join(""):"";
+       return `<tr class="wk-r${g.al.length?" al":""}" data-wk="${m}"><td><span class="car">${ab?"▾":"▸"}</span>S${n}<small class="wkd">${cor(new Date(m))} – ${cor(fin)}${inc?'<span class="tlg"> · '+g.n+(g.n===1?" día":" días")+' con datos</span><span class="tsm"> · '+g.n+'d</span>':""}</small></td><td>${g.t}</td><td>${g.a}</td><td>${Math.max(0,g.t-g.a)}</td><td>${g.t?Math.round(g.a/g.t*100):0} %</td><td>${g.al.length?'<span class="al-t">⚠ '+g.al.length+'<span class="tlg">'+(g.al.length===1?' día':' días')+'</span></span>':'<span class="ok-t">✓</span>'}</td></tr>`+det}).join("")+"</tbody></table></div>";
      const rv=wks.filter(m=>W[m].al.length).map(m=>"S"+(Math.round((m-lunes(1))/6048e5)+1)+": "+W[m].al.join(", "));
      if(rv.length)h+=`<div class="mut" style="margin-top:8px"><span class="al-t">⚠ Días a revisar</span> · ${rv.join(" · ")}</div>`;
      h+=`<div class="mut" style="margin-top:8px">Tableau cuenta todas las cuentas creadas en caja; la app, las que apunta el equipo. Si un día la app supera al Tableau, alguna cuenta apuntada no existe o está repetida (o se apuntó un día distinto del que se creó).</div>`;
