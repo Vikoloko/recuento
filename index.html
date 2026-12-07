@@ -392,8 +392,6 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 <div class="view" id="v-dir" hidden>
 <div class="bar"><h2 class="ht" id="dtit">Informe de dirección</h2><button class="tvb" id="tvb">▶ Modo TV</button></div>
 <section class="dk" id="dk"></section>
-<section class="pub"><h2 class="ht">Duelos</h2><div id="dduels"></div></section>
-<section class="lga" id="dliga" hidden></section>
 <section class="pub"><h2 class="ht">Evolución semanal</h2><div class="ch" id="dch"></div><div class="lg" id="dchl"></div></section>
 <section class="pub"><h2 class="ht">Meses</h2><div class="tw"><table id="dmes"></table></div></section>
 <section class="pub"><h2 class="ht">App vs Tableau</h2><div id="dtab"></div></section>
@@ -543,7 +541,7 @@ function render(){
   opt("aw2",ws.slice().reverse().map(w=>`<option value="${w}">Semana ${w}</option>`).join(""));
   opt("ap",act().map(p=>`<option value="${p.key}">${p.nombre}</option>`).join(""));
   if(!$("aw2").dataset.set){$("aw2").value=CW;$("aw2").dataset.set=1}
-  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderLiga($("liga"),D&&!D.dir);renderMisDuelos();renderLiga($("dliga"),D&&(D.dir||D.admin));renderDuelAdm();renderNov();renderNovAdm();
+  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderLiga($("liga"),D&&!D.dir);renderMisDuelos();renderDuelAdm();renderNov();renderNovAdm();
   $("mas").disabled=!mp||busy;$("des").disabled=!mp||own<=0||busy;$("ab").disabled=!mp||busy;$("aq").disabled=!mp||busy;$("ab2").disabled=busy;
 }
 /* Cuentas de un MES NATURAL ("aaaa-mm"). Las semanas que cruzan de mes se reparten con las cuentas de cada día */
@@ -804,7 +802,7 @@ function renderDuelo0(){
   const px=mis.filter(d=>d.f>hoy).sort((a,b)=>a.f<b.f?-1:1)[0];
   if(px||bal){e.innerHTML=`<div class="dt">⚔️ DUELOS</div>${px?`<div class="dm" style="margin-top:8px;font-size:15px;color:#fff">Próximo duelo: <b>${fdia(px.f)}</b> contra <b>${esc(nomK(px.a===me?px.b:px.a))}</b> (${fw(px.w)})</div>`:""}${bal?`<div class="dm" style="margin-top:6px">${bal}</div>`:""}`;e.hidden=false}else e.hidden=true}
 function renderDuelosDir(){
-  if(!D||!(D.admin||D.dir))return;
+  if(!D||!(D.admin||D.dir)||!$("dduels"))return;
   const sec=$("dduels").parentElement;sec.style.display=(D.duelos||[]).length?"":"none";if(!(D.duelos||[]).length)return;
   const hoy=D.hoy,L=(D.duelos||[]).filter(d=>d.f===hoy),m0=sdia(lunes(D.semana)),wins={};
   (D.duelos||[]).filter(d=>d.f>=m0&&d.f<hoy&&d.na!=null).forEach(d=>{[d.a,d.b].forEach(k=>wins[k]=wins[k]||{g:0,e:0,p:0});
@@ -1016,6 +1014,25 @@ function idCla(ws){
   let gt=0;ws.forEach((w,i)=>{const t=semTotal(w);gt+=t;itx(o,cx[i],fy+53,String(t),FT.xb(26),C_W,"c")});
   itx(o,totx,fy+58,String(gt),FT.blk(38),C_YEL,"r");
   return o.c}
+function idLiga(L){
+  const T=L.tabla||[],W=1000,cols=[570,650,730,810],ptx=W-70,rh=52,ty=262,fy=ty+Math.max(1,T.length)*rh+16,H=fy+84,o=mkc(W,H);
+  const M=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"],fd=d=>+d.slice(8)+" "+M[+d.slice(5,7)-1];
+  ihead(o,"DUELOS",92,(L.prueba?"PRUEBA · ":"LIGA · ")+fd(L.desde)+" – "+fd(L.hasta));
+  itx(o,78,214,"#",FT.bold(13),C_LIGHT,"c",2);itx(o,128,214,"NOMBRE",FT.bold(13),C_LIGHT,"l",2);
+  ["PJ","G","E","P"].forEach((t,i)=>itx(o,cols[i],214,t,FT.bold(13),C_W,"c",2));
+  itx(o,ptx,214,"PUNTOS",FT.bold(13),C_W,"r",2);iln(o,48,246,W-48,246,C_W,2);
+  T.forEach((r,j)=>{const y=ty+j*rh,mid=y+rh/2,first=j===0&&r.pts>0,fg=first?C_BLUE:C_W;
+    const tie=j&&T[j-1].pts===r.pts&&T[j-1].g===r.g&&T[j-1].c===r.c;
+    if(first)ipa(o,42,y+3,W-42,y+rh-3,14,C_YEL);else if(j>1)iln(o,48,y,W-48,y,C_LINE,1.2);
+    if(!tie)itx(o,78,mid+9,String(j+1),FT.blk(24),first?C_BLUE:(j<3?C_W:C_DIM),"c");
+    const p=D.personas.find(x=>x.key===r.k);itx(o,128,mid+7,(p?p.nombre:r.k).toUpperCase(),FT.semi(17),fg,"l",.6);
+    [r.pj,r.g,r.e,r.p].forEach((v,i)=>itx(o,cols[i],mid+9,String(v),FT.xb(22),first?C_BLUE:(v===0?C_DIM:C_W),"c"));
+    itx(o,ptx,mid+11,String(r.pts),FT.blk(30),first?C_BLUE:C_YEL,"r")});
+  if(!T.length)itx(o,128,ty+34,"Aún no ha terminado ningún duelo",FT.semi(17),C_LIGHT);
+  irc(o,0,fy,W,fy+84,C_DEEP);iln(o,0,fy,W,fy,C_W,2);
+  itx(o,128,fy+50,"VICTORIA 3 · EMPATE 1 · DERROTA 0",FT.bold(13),C_LIGHT,"l",2);
+  if(L.ult)itx(o,ptx,fy+50,"RESULTADOS HASTA EL "+fd(L.ult.f),FT.bold(13),C_YEL,"r",2);
+  return o.c}
 async function infFuentes(){try{await Promise.all(["italic 900 20px Inter","italic 800 20px Inter","600 20px Inter","700 20px Inter"].map(f=>document.fonts.load(f,"AÓ09")))}catch(e){}}
 function infBajar(c,nom){c.toBlob(b=>{if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},"image/png")}
 function infCopiar(c){c.toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);msg("Imagen copiada")}catch(e){msg("No se pudo copiar. Usa Descargar.",1)}},"image/png")}
@@ -1025,6 +1042,7 @@ async function infGen(){
   await infFuentes();if(tk!==INF.tk)return;
   const suf=ws.length===1?"semana-"+ws[0]:"semanas-"+ws.join("-");
   const L=[["Clasificación completa",idCla(ws),"clasificacion-"+suf+".png"],["Top 3 por semana",idTop(ws),"top3-"+suf+".png"]];
+  if(D.liga)L.push(["Clasificación de duelos",idLiga(D.liga),"duelos-"+(D.liga.ult?D.liga.ult.f:D.hoy)+".png"]);
   box.innerHTML="";
   L.forEach(it=>{const d=document.createElement("div"),h=document.createElement("div");h.className="inf-h";
     h.innerHTML=`<b>${it[0]}</b><div>${window.ClipboardItem?'<button class="ghost" data-a="c">Copiar imagen</button>':""}<button class="pri" data-a="d">Descargar PNG</button></div>`;
