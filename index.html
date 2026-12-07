@@ -463,11 +463,15 @@ const GOALS={"2026-12":1200},goalMes=ym=>GOALS[ym]||1000,META=[0,30,30,30,30,30,
    Ejemplo: ESPECIALES={"2026-12-25":0,"2026-12-24":40}            */
 const DOMINGOS={"2026-12":30};
 const ESPECIALES={"2026-12-25":0,"2026-12-26":0};
+/* TRAMOS: desde una fecha, objetivo por día de la semana [dom,lun,mar,mié,jue,vie,sáb] (gana el último tramo que ya ha empezado).
+   Diciembre 2026: 40 los días normales y domingos, 90 los sábados → cumpliéndolos se llega a 1200. */
+const TRAMOS=[{desde:"2026-12-08",m:[40,40,40,40,40,40,90]}];
 /* Cifra OFICIAL de un mes (Tableau, tienda, fuente Cajas): suma de sus días si el mes está completo en la pestaña «Tableau» de la hoja */
 function oficial(ym){const T=(D&&D.ana&&D.ana.tab)||{},y=+ym.slice(0,4),mo=+ym.slice(5,7)-1,nd=new Date(Date.UTC(y,mo+1,0)).getUTCDate();
   let c=0,s=0;for(const k in T)if(k.slice(0,7)===ym){c++;s+=T[k]}return c>=nd?s:0}
 function metaDia(ds){if(Object.prototype.hasOwnProperty.call(ESPECIALES,ds))return ESPECIALES[ds];
-  const w=new Date(udia(ds)).getUTCDay();return w===0?(DOMINGOS[ds.slice(0,7)]||0):META[w]}
+  const w=new Date(udia(ds)).getUTCDay(),tr=TRAMOS.filter(t=>ds>=t.desde).pop();if(tr)return tr.m[w];
+  return w===0?(DOMINGOS[ds.slice(0,7)]||0):META[w]}
 const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const $=id=>document.getElementById(id);
 let D=null,tab="s",busy=false,tok=new URLSearchParams(location.search).get("t")||"",tm;
