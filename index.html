@@ -277,6 +277,27 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 .duel .ds b{color:var(--yel)}
 .duel .dm{font-weight:700;font-size:13px;color:var(--light)}
 .duel .dst{font:italic 900 17px/1.2 var(--ff);color:var(--yel);text-transform:uppercase;margin-top:6px}
+.lga{background:var(--deep);border-radius:12px;padding:16px;margin-bottom:24px}
+.lga[hidden]{display:none}
+.lga .lt{font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--light)}
+.lga .ls{font-size:13px;font-weight:600;color:var(--light);margin:6px 0 12px;line-height:1.4}
+.lga .ls b{color:var(--yel)}
+.lgt{display:grid;gap:4px}
+.lgt .f{display:grid;grid-template-columns:26px minmax(0,1fr) repeat(4,30px) 40px;align-items:center;gap:2px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.06);font-weight:700;font-variant-numeric:tabular-nums}
+.lgt .f>span{text-align:center}
+.lgt .f .nm{text-align:left;text-transform:uppercase;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px}
+.lgt .f .pt{font:italic 900 19px/1 var(--ff);color:var(--yel)}
+.lgt .f.h{background:none;padding-top:0;padding-bottom:2px;font-size:10px;letter-spacing:.12em;color:var(--light)}
+.lgt .f.h .pt{font:700 10px/1 var(--ff);color:var(--light)}
+.lgt .f.me{background:var(--yel);color:var(--blue)}.lgt .f.me .pt{color:var(--blue)}
+.lgt .f.p1 .ps::before{content:"🏆";font-size:14px}.lgt .f.p1 .ps b{display:none}
+.lgr{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.lgr .rt{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--light);text-transform:uppercase;margin-bottom:6px}
+.lgr .rr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;font-weight:700;font-size:14px;text-transform:uppercase}
+.lgr .rr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgr .rr span:last-child{text-align:right}
+.lgr .rr b{font:italic 900 18px/1 var(--ff);font-variant-numeric:tabular-nums}
+.lgr .rr .w{color:var(--yel)}
+@media (max-width:380px){.lgt .f{grid-template-columns:22px minmax(0,1fr) repeat(4,24px) 34px;padding:7px 6px;font-size:14px}}
 .dl{display:grid;gap:8px}
 .dl .r{background:var(--deep);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px 12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .dl .r b{font:italic 900 26px/1 var(--ff);font-variant-numeric:tabular-nums}
@@ -321,6 +342,7 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 </section>
 
 <section class="duel" id="duelo" hidden></section>
+<section class="lga" id="liga" hidden></section>
 
 <div class="goals">
 <section class="goal" id="hoy" hidden><div class="gh"><b id="hl">Hoy</b><span id="hn"></span></div><div class="gt"><i id="hb" style="width:0"></i></div><div class="gm" id="hx"></div></section>
@@ -355,6 +377,7 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 <div class="bar"><h2 class="ht" id="dtit">Informe de dirección</h2><button class="tvb" id="tvb">▶ Modo TV</button></div>
 <section class="dk" id="dk"></section>
 <section class="pub"><h2 class="ht">Duelos</h2><div id="dduels"></div></section>
+<section class="lga" id="dliga" hidden></section>
 <section class="pub"><h2 class="ht">Evolución semanal</h2><div class="ch" id="dch"></div><div class="lg" id="dchl"></div></section>
 <section class="pub"><h2 class="ht">Meses</h2><div class="tw"><table id="dmes"></table></div></section>
 <section class="pub"><h2 class="ht">App vs Tableau</h2><div id="dtab"></div></section>
@@ -499,7 +522,7 @@ function render(){
   opt("aw2",ws.slice().reverse().map(w=>`<option value="${w}">Semana ${w}</option>`).join(""));
   opt("ap",act().map(p=>`<option value="${p.key}">${p.nombre}</option>`).join(""));
   if(!$("aw2").dataset.set){$("aw2").value=CW;$("aw2").dataset.set=1}
-  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderDuelAdm();renderNov();renderNovAdm();
+  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderLiga($("liga"),D&&!D.dir);renderLiga($("dliga"),D&&(D.dir||D.admin));renderDuelAdm();renderNov();renderNovAdm();
   $("mas").disabled=!mp||busy;$("des").disabled=!mp||own<=0||busy;$("ab").disabled=!mp||busy;$("aq").disabled=!mp||busy;$("ab2").disabled=busy;
 }
 /* Cuentas de un MES NATURAL ("aaaa-mm"). Las semanas que cruzan de mes se reparten con las cuentas de cada día */
@@ -765,9 +788,27 @@ function renderDuelosDir(){
   let h=L.length?`<div class="mut" style="margin-bottom:8px;color:var(--light)">Hoy · solo cuentan las cuentas hechas mientras los dos están en caja</div><div class="dl">`+L.map(d=>{const a=d.na||0,b=d.nb||0;
       return `<div class="r"><span class="${a>b?"w":""}">${esc(nomK(d.a))}</span><b>${a} – ${b}</b><span class="${b>a?"w":""}" style="text-align:right">${esc(nomK(d.b))}</span><small>${d.w.length?"En caja juntos "+fw(d.w):"No coinciden en caja"}</small></div>`}).join("")+"</div>"
     :'<div class="pe">Hoy no hay duelos.</div>';
-  const ks=Object.keys(wins).sort((x,y)=>wins[y].g-wins[x].g||wins[x].p-wins[y].p);
+  const ks=D.liga?[]:Object.keys(wins).sort((x,y)=>wins[y].g-wins[x].g||wins[x].p-wins[y].p);
   if(ks.length)h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Semana ${D.semana}</th><th>Ganados</th><th>Empates</th><th>Perdidos</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(nomK(k))}</td><td class="tt">${wins[k].g}</td><td>${wins[k].e}</td><td>${wins[k].p}</td></tr>`).join("")}</tbody></table></div>`;
   $("dduels").innerHTML=h}
+/* ---------- Liga de duelos (victoria 3 · empate 1 · derrota 0) ---------- */
+const LIGA_INI="2026-12-14";
+function fdm(ds){const d=new Date(udia(ds));return d.getUTCDate()+" "+MES[d.getUTCMonth()].slice(0,3)}
+function renderLiga(e,on){
+  const L=D&&D.liga;if(!on||!L){e.hidden=true;return}
+  const me=D.yo,T=L.tabla||[];
+  let h=`<div class="lt">🏆 ${L.prueba?"CLASIFICACIÓN DE PRUEBA":"LIGA DE DUELOS"}</div><div class="ls">`+(L.prueba
+    ?`Semana de prueba (${fdm(L.desde)} – ${fdm(L.hasta)}). El <b>lunes ${+LIGA_INI.slice(8)}</b> empieza la liga de verdad hasta el 1 de enero y todo vuelve a cero.`
+    :`Hasta el ${fdm(L.hasta)}.`)+` Victoria <b>3</b> · empate <b>1</b> · derrota <b>0</b>.</div>`;
+  if(T.length){
+    h+=`<div class="lgt"><div class="f h"><span>#</span><span class="nm">Nombre</span><span>PJ</span><span>G</span><span>E</span><span>P</span><span class="pt">PTS</span></div>`+
+      T.map((r,i)=>{const pos=i&&T[i-1].pts===r.pts&&T[i-1].g===r.g&&T[i-1].c===r.c?"":String(i+1);
+        return `<div class="f${r.k===me?" me":""}${i===0&&r.pts>0?" p1":""}"><span class="ps"><b>${pos}</b></span><span class="nm">${esc(nomK(r.k))}</span><span>${r.pj}</span><span>${r.g}</span><span>${r.e}</span><span>${r.p}</span><span class="pt">${r.pts}</span></div>`}).join("")+`</div>`;
+  }else h+=`<div class="mut" style="color:var(--light)">Aún no ha terminado ningún duelo. La clasificación aparece en cuanto acabe el primero.</div>`;
+  if(L.ult){const hoy=L.ult.f===D.hoy;
+    h+=`<div class="lgr"><div class="rt">${hoy?"Resultados de hoy":"Resultados del "+fdia(L.ult.f)}</div>`+L.ult.r.map(d=>
+      `<div class="rr"><span class="${d.na>d.nb?"w":""}">${esc(nomK(d.a))}</span><b>${d.na} – ${d.nb}</b><span class="${d.nb>d.na?"w":""}">${esc(nomK(d.b))}</span></div>`).join("")+`</div>`}
+  e.innerHTML=h;e.hidden=false}
 let duF="",duP=null;
 function renderDuelAdm(){
   const on=!!(D&&D.admin&&D.trab);$("duelp").hidden=!on;if(!on)return;
