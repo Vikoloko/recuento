@@ -814,8 +814,8 @@ function renderDuelosDir(){
   if(ks.length)h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Semana ${D.semana}</th><th>Ganados</th><th>Empates</th><th>Perdidos</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(nomK(k))}</td><td class="tt">${wins[k].g}</td><td>${wins[k].e}</td><td>${wins[k].p}</td></tr>`).join("")}</tbody></table></div>`;
   $("dduels").innerHTML=h}
 /* ---------- Liga de duelos (victoria 3 · empate 1 · derrota 0) ---------- */
-// Puesto compartido cuando hay empate total (puntos, victorias y cuentas): 1, 2, 2, 4…
-function ligaPuestos(T){const P=[];T.forEach((r,i)=>{const q=T[i-1];P.push(i&&q.pts===r.pts&&q.g===r.g&&q.c===r.c?P[i-1]:i+1)});return P}
+// Puesto compartido cuando hay empate total (puntos, victorias, duelos jugados y cuentas): 1, 2, 2, 4…
+function ligaPuestos(T){const P=[];T.forEach((r,i)=>{const q=T[i-1];P.push(i&&q.pts===r.pts&&q.g===r.g&&q.pj===r.pj&&q.c===r.c?P[i-1]:i+1)});return P}
 const LIGA_INI="2026-12-14";
 function fdm(ds){const d=new Date(udia(ds));return d.getUTCDate()+" "+MES[d.getUTCMonth()].slice(0,3)}
 function renderLiga(e,on){
