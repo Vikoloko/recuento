@@ -301,7 +301,7 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 .lgt .f.h{background:none;padding-top:0;padding-bottom:2px;font-size:10px;letter-spacing:.12em;color:var(--light)}
 .lgt .f.h .pt{font:700 10px/1 var(--ff);color:var(--light)}
 .lgt .f.me{background:var(--yel);color:var(--blue)}.lgt .f.me .pt{color:var(--blue)}
-.lgt .f.p1 .ps::before{content:"🏆";font-size:14px}.lgt .f.p1 .ps b{display:none}
+.lgt .f .ps{font:italic 900 16px/1 var(--ff)}
 .lgr{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .lgr .rt{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--light);text-transform:uppercase;margin-bottom:6px}
 .lgr .rr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;font-weight:700;font-size:14px;text-transform:uppercase}
@@ -814,6 +814,8 @@ function renderDuelosDir(){
   if(ks.length)h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Semana ${D.semana}</th><th>Ganados</th><th>Empates</th><th>Perdidos</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(nomK(k))}</td><td class="tt">${wins[k].g}</td><td>${wins[k].e}</td><td>${wins[k].p}</td></tr>`).join("")}</tbody></table></div>`;
   $("dduels").innerHTML=h}
 /* ---------- Liga de duelos (victoria 3 · empate 1 · derrota 0) ---------- */
+// Puesto compartido cuando hay empate total (puntos, victorias y cuentas): 1, 2, 2, 4…
+function ligaPuestos(T){const P=[];T.forEach((r,i)=>{const q=T[i-1];P.push(i&&q.pts===r.pts&&q.g===r.g&&q.c===r.c?P[i-1]:i+1)});return P}
 const LIGA_INI="2026-12-14";
 function fdm(ds){const d=new Date(udia(ds));return d.getUTCDate()+" "+MES[d.getUTCMonth()].slice(0,3)}
 function renderLiga(e,on){
@@ -824,8 +826,8 @@ function renderLiga(e,on){
     :`Hasta el ${fdm(L.hasta)}.`)+` Victoria <b>3</b> · empate <b>1</b> · derrota <b>0</b>.</div>`;
   if(T.length){
     h+=`<div class="lgt"><div class="f h"><span>#</span><span class="nm">Nombre</span><span>PJ</span><span>G</span><span>E</span><span>P</span><span class="pt">PTS</span></div>`+
-      T.map((r,i)=>{const pos=i&&T[i-1].pts===r.pts&&T[i-1].g===r.g&&T[i-1].c===r.c?"":String(i+1);
-        return `<div class="f${r.k===me?" me":""}${i===0&&r.pts>0?" p1":""}"><span class="ps"><b>${pos}</b></span><span class="nm">${esc(nomK(r.k))}</span><span>${r.pj}</span><span>${r.g}</span><span>${r.e}</span><span>${r.p}</span><span class="pt">${r.pts}</span></div>`}).join("")+`</div>`;
+      T.map((r,i)=>{const P=ligaPuestos(T),top=P[i]===1&&r.pts>0;
+        return `<div class="f${r.k===me?" me":""}"><span class="ps">${P[i]}</span><span class="nm">${esc(nomK(r.k))}${top?" 🏆":""}</span><span>${r.pj}</span><span>${r.g}</span><span>${r.e}</span><span>${r.p}</span><span class="pt">${r.pts}</span></div>`}).join("")+`</div>`;
   }else h+=`<div class="mut" style="color:var(--light)">Aún no ha terminado ningún duelo. La clasificación aparece en cuanto acabe el primero.</div>`;
   if(L.ult){const hoy=L.ult.f===D.hoy;
     h+=`<div class="lgr"><div class="rt">${hoy?"Resultados de hoy":"Resultados del "+fdia(L.ult.f)}</div>`+L.ult.r.map(d=>
@@ -1022,9 +1024,9 @@ function idLiga(L){
   ["PJ","G","E","P"].forEach((t,i)=>itx(o,cols[i],214,t,FT.bold(13),C_W,"c",2));
   itx(o,ptx,214,"PUNTOS",FT.bold(13),C_W,"r",2);iln(o,48,246,W-48,246,C_W,2);
   T.forEach((r,j)=>{const y=ty+j*rh,mid=y+rh/2,first=j===0&&r.pts>0,fg=first?C_BLUE:C_W;
-    const tie=j&&T[j-1].pts===r.pts&&T[j-1].g===r.g&&T[j-1].c===r.c;
+    const P=ligaPuestos(T);
     if(first)ipa(o,42,y+3,W-42,y+rh-3,14,C_YEL);else if(j>1)iln(o,48,y,W-48,y,C_LINE,1.2);
-    if(!tie)itx(o,78,mid+9,String(j+1),FT.blk(24),first?C_BLUE:(j<3?C_W:C_DIM),"c");
+    itx(o,78,mid+9,String(P[j]),FT.blk(24),first?C_BLUE:(P[j]<=3?C_W:C_DIM),"c");
     const p=D.personas.find(x=>x.key===r.k);itx(o,128,mid+7,(p?p.nombre:r.k).toUpperCase(),FT.semi(17),fg,"l",.6);
     [r.pj,r.g,r.e,r.p].forEach((v,i)=>itx(o,cols[i],mid+9,String(v),FT.xb(22),first?C_BLUE:(v===0?C_DIM:C_W),"c"));
     itx(o,ptx,mid+11,String(r.pts),FT.blk(30),first?C_BLUE:C_YEL,"r")});
