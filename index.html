@@ -1062,4 +1062,6 @@ $("infw").onclick=e=>{const b=e.target.closest(".wk");if(!b)return;const w=+b.da
   if(INF.sel.has(w))INF.sel.delete(w);else{if(INF.sel.size>=4){msg("Máximo 4 semanas a la vez.",1);return}INF.sel.add(w)}
   renderInf();infGen()};
 cargar();setInterval(()=>{if(!busy&&!document.hidden)cargar()},30000);
+// Al volver a la app (móvil desbloqueado, pestaña recuperada) se actualiza al momento: así nunca se apunta con datos de otro día
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!busy)cargar()});
 </script></body></html>
