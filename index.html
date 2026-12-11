@@ -297,6 +297,17 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 .dlg{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-weight:700;font-size:13.5px;color:var(--light)}
 .dlg b{color:var(--yel)}
 @media(prefers-reduced-motion:reduce){.dlive i{animation:none}}
+.insn{font-weight:800;color:var(--yel);font-size:14px}
+.ins{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.bd{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--deep);border:2px solid transparent;border-radius:12px;padding:12px 6px 10px;color:#fff;text-align:center}
+.bd.ok{border-color:var(--yel);background:linear-gradient(160deg,#3a47c4,var(--deep))}
+.bd .e{font-size:32px;line-height:1}
+.bd:not(.ok) .e{filter:grayscale(1);opacity:.35}
+.bd .t{font-size:11px;font-weight:800;line-height:1.15;text-transform:uppercase;letter-spacing:.03em}
+.bd:not(.ok) .t{color:var(--dim)}
+.bd .x{position:absolute;top:6px;right:6px;background:var(--yel);color:var(--blue);border-radius:999px;padding:1px 6px;font-size:11px;font-weight:900}
+.bd .pg{width:70%;height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
+.bd .pg i{display:block;height:100%;background:var(--light)}
 .lga{background:var(--deep);border-radius:12px;padding:16px;margin-bottom:24px}
 .lga[hidden]{display:none}
 .lga .lt{font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--light)}
@@ -421,6 +432,8 @@ html.xmas .lga::before{left:0;right:0;top:0;height:6px}
 <section class="nov" id="nov" hidden><div class="nt">📣 NOVEDADES</div><div id="novl"></div></section>
 
 <section class="pub"><h2 class="ht">Podio de la semana</h2><div class="pod" id="pod"></div></section>
+
+<section class="pub" id="insp" hidden><div class="bar"><h2 class="ht">Mis insignias</h2><span class="insn" id="insn"></span></div><div class="ins" id="ins"></div></section>
 
 <section class="panel"><details><summary>Añadir o quitar una cuenta de otra semana (solo las tuyas)</summary>
   <div class="grid" style="grid-template-columns:1fr auto auto"><select id="aw"></select><button class="pri" id="ab" disabled>Añadir con correo</button><button class="ghost" id="aq" disabled>Quitar una</button></div>
@@ -601,7 +614,7 @@ function render(){
   opt("aw2",ws.slice().reverse().map(w=>`<option value="${w}">Semana ${w}</option>`).join(""));
   opt("ap",act().map(p=>`<option value="${p.key}">${p.nombre}</option>`).join(""));
   if(!$("aw2").dataset.set){$("aw2").value=CW;$("aw2").dataset.set=1}
-  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderLiga($("liga"),D&&!D.dir);renderMisDuelos();renderDuelAdm();renderNov();renderNovAdm();
+  acur();renderDias();renderInf();renderRev();renderDir();renderTV();renderDuelo();renderDuelosDir();renderLiga($("liga"),D&&!D.dir);renderMisDuelos();renderDuelAdm();renderNov();renderNovAdm();renderIns();
   $("mas").disabled=!mp||busy;$("des").disabled=!mp||own<=0||busy;$("ab").disabled=!mp||busy;$("aq").disabled=!mp||busy;$("ab2").disabled=busy;
 }
 /* Cuentas de un MES NATURAL ("aaaa-mm"). Las semanas que cruzan de mes se reparten con las cuentas de cada día */
@@ -622,7 +635,7 @@ let pin="",pinPedido=false;try{pin=localStorage.getItem("pin")||""}catch(e){}
 async function leer(){const r=pin?await fetch(API,{method:"POST",body:JSON.stringify({op:"get",t:tok,pin:pin})}):await fetch(API+"?t="+encodeURIComponent(tok));return r.json()}
 async function cargar(){try{const j=await leer();if(j.error)throw 0;
     if(j.pinReq&&pin){pin="";try{localStorage.removeItem("pin")}catch(e){}}
-    D=j;xmas();render();spReady();xmasIni();celebrar();
+    D=j;xmas();render();spReady();xmasIni();celebrar();nuevasIns();
     if(D.pinReq&&!pinPedido&&$("dlg").hidden){pinPedido=true;setTimeout(abrirPin,1700)}
     hitos()}
   catch(e){msg("Sin conexión. Reintentando…",1)}}
@@ -864,7 +877,7 @@ function ligaYo(){const L=D.liga,T=ligaTabla(L),i=T.findIndex(r=>r.k===D.yo);let
 function celebrar(){if(!D||!D.yo||D.dir)return;const me=D.yo,ult=misJugados().pop();if(!ult||ult.f<sdia(udia(D.hoy)-864e5))return;
   const yo=ult.a===me?ult.na:ult.nb,el=ult.a===me?ult.nb:ult.na;if(yo<=el)return;
   const k="dwin:"+ult.f;try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){return}
-  setTimeout(()=>{boom();msg("🏆 ¡Has ganado tu duelo contra "+nomK(ult.a===me?ult.b:ult.a)+" ("+yo+"–"+el+")!")},2300)}
+  cola("🏆 ¡Has ganado tu duelo contra "+nomK(ult.a===me?ult.b:ult.a)+" ("+yo+"–"+el+")!",1)}
 $("duelo").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
 function renderDuelo0(){
   const e=$("duelo");if(!D||!D.duelos||!D.yo){e.hidden=true;return}
@@ -1080,6 +1093,50 @@ function xmasIni(){if(!XM||!D||!D.liga||D.liga.prueba||D.dir||!D.yo||!$("hito").
   $("xis").innerHTML=`Del <b>${fdm(D.liga.desde)}</b> al <b>${fdm(D.liga.hasta)}</b>. Todo empieza de cero: victoria <b>3</b> · empate <b>1</b>.<br>Gana la <b>mejor media</b>, no quien más turnos tiene, y los rivales irán rotando. Lo tienes explicado en la pestaña Duelos.<br>¡Entre todos, a por las <b>${fmtN(goalMes(ym))}</b> cuentas de ${MES[+ym.slice(5,7)-1]}!`;
   setTimeout(()=>{$("xini").hidden=false;boom()},1900)}
 $("xini").onclick=()=>{$("xini").hidden=true};
+
+/* ---------- Insignias personales: se ganan por tu propio progreso, no solo por quedar primero ---------- */
+const Q=[];let qOn=false;
+function cola(t,b){Q.push([t,b]);if(!qOn)sigQ()}
+function sigQ(){if(!Q.length){qOn=false;return}qOn=true;
+  if(!$("xini").hidden||!$("hito").hidden||$("splash")){setTimeout(sigQ,700);return}
+  const [t,b]=Q.shift();if(b)boom();msg(t);setTimeout(sigQ,3000)}
+function insGuardadas(){try{return JSON.parse(localStorage.getItem("ins:"+D.yo)||"null")}catch(e){return null}}
+function insignias(){
+  const mp=D&&D.yo&&D.personas.find(p=>p.key===D.yo);if(!mp)return null;
+  const W=mp.w,tot=sum(W),CW=D.semana;
+  let camp=0,pod=0;
+  for(let w=D.start;w<CW;w++){const v=W[w]||0;if(!v)continue;const vs=D.personas.map(p=>p.w[w]||0).filter(x=>x>0).sort((a,b)=>b-a);if(v===vs[0])camp++;if(v>=(vs[2]||0))pod++}
+  let best=0,mej=0,run=0,maxRun=0;
+  for(let w=D.start;w<=CW;w++){const v=W[w]||0;if(v>best){if(best>0)mej++;best=v}if(v>0){run++;maxRun=Math.max(maxRun,run)}else if(w<CW)run=0}
+  const me=D.yo,hoy=D.hoy,h=horaMadrid();let gan=0,r=0,maxR=0,nav=0;
+  (D.duelos||[]).filter(d=>(d.a===me||d.b===me)&&d.na!=null&&d.w&&d.w.length&&(d.f<hoy||(d.f===hoy&&h>=d.w.at(-1)[1]+.25))).sort((x,y)=>x.f<y.f?-1:1)
+    .forEach(d=>{const yo=d.a===me?d.na:d.nb,el=d.a===me?d.nb:d.na;if(yo>el){gan++;r++;maxR=Math.max(maxR,r);if(d.f>=LIGA_INI)nav++}else r=0});
+  const lr=D.liga&&!D.liga.prueba&&(D.liga.tabla||[]).find(x=>x.k===me);if(lr){gan=Math.max(gan,lr.g);nav=Math.max(nav,lr.g)}
+  const g=insGuardadas()||[],L=[
+    ["debut","🚀","Debut","Tu primera cuenta de la temporada",tot>=1,[tot,1]],
+    ["c50","🥉","50 cuentas","Llega a 50 cuentas en la temporada",tot>=50,[tot,50]],
+    ["c100","🥈","100 cuentas","Llega a 100 cuentas en la temporada",tot>=100,[tot,100]],
+    ["c250","🥇","250 cuentas","Llega a 250 cuentas en la temporada",tot>=250,[tot,250]],
+    ["c500","💎","500 cuentas","Llega a 500 cuentas en la temporada",tot>=500,[tot,500]],
+    ["const","💪","Constante","Suma cuentas 4 semanas seguidas",maxRun>=4,[maxRun,4]],
+    ["record","📈","Récord personal","Supera tu mejor semana"+(best?" (ahora "+best+" cuentas)":""),mej>=1,null],
+    ["podio","🏅","Podio","Termina una semana en el top 3",pod>=1,null,pod],
+    ["camp","👑","Campeón","Gana una semana",camp>=1,null,camp],
+    ["v1","⚔️","Primera victoria","Gana tu primer duelo",gan>=1,[gan,1]],
+    ["v5","🛡️","5 victorias","Gana 5 duelos",gan>=5,[gan,5]],
+    ["racha","🔥","Imparable","Gana 3 duelos seguidos",maxR>=3,[maxR,3]],
+    ["nav","🎄","Espíritu navideño","Gana un duelo de la Liga de Navidad",nav>=1,null]];
+  return L.map(x=>({k:x[0],e:x[1],t:x[2],d:x[3],ok:x[4]||g.includes(x[0]),pr:x[5],n:x[6]||0}))}
+function renderIns(){const e=$("insp");const L=D&&!D.dir?insignias():null;if(!L){e.hidden=true;return}
+  const n=L.filter(x=>x.ok).length;$("insn").textContent=n+" de "+L.length;
+  $("ins").innerHTML=L.map((x,i)=>`<button class="bd${x.ok?" ok":""}" data-i="${i}" aria-label="${esc(x.t)}${x.ok?", conseguida":""}"><span class="e">${x.e}</span><span class="t">${esc(x.t)}</span>${x.ok&&x.n>1?`<span class="x">×${x.n}</span>`:""}${!x.ok&&x.pr?`<span class="pg"><i style="width:${Math.min(100,x.pr[0]/x.pr[1]*100)}%"></i></span>`:""}</button>`).join("");
+  e.hidden=false}
+$("ins").addEventListener("click",ev=>{const b=ev.target.closest(".bd");if(!b||!D)return;const x=insignias()[+b.dataset.i];
+  msg(x.e+" "+x.t+": "+(x.ok?"¡conseguida!"+(x.n>1?" ×"+x.n:""):x.d+(x.pr?" · llevas "+Math.min(x.pr[0],x.pr[1])+" de "+x.pr[1]:"")))});
+function nuevasIns(){const L=insignias();if(!L)return;const g=insGuardadas()||[],ok=L.filter(x=>x.ok).map(x=>x.k),nv=L.filter(x=>x.ok&&!g.includes(x.k));
+  try{localStorage.setItem("ins:"+D.yo,JSON.stringify([...new Set(g.concat(ok))]))}catch(e){return}
+  if(nv.length===1)cola("🎖️ ¡Nueva insignia: "+nv[0].e+" "+nv[0].t+"!",1);
+  else if(nv.length>1)cola("🎖️ ¡Has desbloqueado "+nv.length+" insignias! Míralas en Inicio",1)}
 /* ---------- Informe semanal: imágenes ---------- */
 const INF={sel:new Set(),init:false,tk:0};
 const FF='Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
