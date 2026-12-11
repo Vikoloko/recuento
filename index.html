@@ -302,6 +302,16 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 .lgt .f.h .pt{font:700 10px/1 var(--ff);color:var(--light)}
 .lgt .f.me{background:var(--yel);color:var(--blue)}.lgt .f.me .pt{color:var(--blue)}
 .lgt .f .ps{font:italic 900 16px/1 var(--ff)}
+.lgt.md .f{grid-template-columns:26px minmax(0,1fr) 30px 34px 52px}
+.lgt.md .f .nm small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--light);margin-top:2px;text-transform:none}
+.lgt.md .f.me .nm small{color:var(--blue);opacity:.8}
+.lgt.md .f .pt{font-size:18px}
+.lgt.md .f.h .pt{font:700 10px/1 var(--ff);color:var(--light)}
+.lgx{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:13.5px;line-height:1.5;color:#fff}
+.lgx summary{color:var(--yel);font-weight:800;cursor:pointer}
+.lgx p{margin:8px 0}.lgx b{color:var(--yel)}
+.lgx .ej{font:italic 900 15px/1.2 var(--ff);background:rgba(255,255,255,.08);border-radius:8px;padding:8px 10px;text-align:center}
+@media (max-width:380px){.lgt.md .f{grid-template-columns:22px minmax(0,1fr) 26px 30px 46px}}
 .lgr{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .lgr .rt{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--light);text-transform:uppercase;margin-bottom:6px}
 .lgr .rr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;font-weight:700;font-size:14px;text-transform:uppercase}
@@ -855,21 +865,37 @@ function renderDuelosDir(){
   if(ks.length)h+=`<div class="tw" style="margin-top:14px"><table><thead><tr><th>Semana ${D.semana}</th><th>Ganados</th><th>Empates</th><th>Perdidos</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(nomK(k))}</td><td class="tt">${wins[k].g}</td><td>${wins[k].e}</td><td>${wins[k].p}</td></tr>`).join("")}</tbody></table></div>`;
   $("dduels").innerHTML=h}
 /* ---------- Liga de duelos (victoria 3 · empate 1 · derrota 0) ---------- */
-// Puesto compartido cuando hay empate total (puntos, victorias, duelos jugados y cuentas): 1, 2, 2, 4…
-function ligaPuestos(T){const P=[];T.forEach((r,i)=>{const q=T[i-1];P.push(i&&q.pts===r.pts&&q.g===r.g&&q.pj===r.pj&&q.c===r.c?P[i-1]:i+1)});return P}
+/* Liga de verdad (desde el 14 dic): gana la MEJOR MEDIA, no quien más duelos juega.
+   Media ajustada = (puntos + 2) / (duelos + 2): todos empiezan con 2 empates de regalo para que nadie gane con un solo duelo.
+   Desempates: más victorias, después más cuentas hechas en sus duelos. La semana de prueba sigue por puntos. */
+const LIGA_REG=2,ligaMed=L=>!!(L&&!L.prueba),media=r=>(r.pts+LIGA_REG)/(r.pj+LIGA_REG),fmed=r=>media(r).toFixed(2).replace(".",",");
+const cmpMed=(x,y)=>(y.pts+LIGA_REG)*(x.pj+LIGA_REG)-(x.pts+LIGA_REG)*(y.pj+LIGA_REG);
+function ligaTabla(L){const T=(L&&L.tabla||[]).slice();return ligaMed(L)?T.sort((x,y)=>cmpMed(x,y)||y.g-x.g||y.c-x.c||(x.k<y.k?-1:1)):T}
+// Puesto compartido cuando hay empate total: 1, 2, 2, 4…
+function ligaPuestos(T,med){const P=[];T.forEach((r,i)=>{const q=T[i-1];P.push(i&&(med?!cmpMed(q,r)&&q.g===r.g&&q.c===r.c:q.pts===r.pts&&q.g===r.g&&q.pj===r.pj&&q.c===r.c)?P[i-1]:i+1)});return P}
 const LIGA_INI="2026-12-14";
 function fdm(ds){const d=new Date(udia(ds));return d.getUTCDate()+" "+MES[d.getUTCMonth()].slice(0,3)}
 function renderLiga(e,on){
   const L=D&&D.liga;if(!on||!L){e.hidden=true;return}
-  const me=D.yo,T=L.tabla||[];
+  const me=D.yo,MD=ligaMed(L),T=ligaTabla(L);
   let h=`<div class="lt">${L.prueba?"🏆 CLASIFICACIÓN DE PRUEBA":XM?"🎄 LIGA DE NAVIDAD":"🏆 LIGA DE DUELOS"}</div><div class="ls">`+(L.prueba
     ?`Semana de prueba (${fdm(L.desde)} – ${fdm(L.hasta)}). El <b>lunes ${+LIGA_INI.slice(8)}</b> empieza la liga de verdad hasta el 1 de enero y todo vuelve a cero.`
-    :`Hasta el ${fdm(L.hasta)}.`+(XM?(q=>q<=1?" <b>¡Último día!</b>":` Quedan <b>${q}</b> días.`)(Math.round((udia(L.hasta)-udia(D.hoy))/864e5)+1):""))+` Victoria <b>3</b> · empate <b>1</b> · derrota <b>0</b>.</div>`;
-  if(T.length){
+    :`Hasta el ${fdm(L.hasta)}.`+(XM?(q=>q<=1?" <b>¡Último día!</b>":` Quedan <b>${q}</b> días.`)(Math.round((udia(L.hasta)-udia(D.hoy))/864e5)+1):""))+` Victoria <b>3</b> · empate <b>1</b> · derrota <b>0</b>.`+(MD?` Gana la <b>mejor media</b>.`:"")+`</div>`;
+  if(T.length&&MD){const P=ligaPuestos(T,true);
+    h+=`<div class="lgt md"><div class="f h"><span>#</span><span class="nm">Nombre</span><span>PJ</span><span>PTS</span><span class="pt">MEDIA</span></div>`+
+      T.map((r,i)=>`<div class="f${r.k===me?" me":""}"><span class="ps">${P[i]}</span><span class="nm">${esc(nomK(r.k))}${P[i]===1&&r.pts>0?" 🏆":""}<small>${r.g} G · ${r.e} E · ${r.p} P</small></span><span>${r.pj}</span><span>${r.pts}</span><span class="pt">${fmed(r)}</span></div>`).join("")+`</div>`;
+  }else if(T.length){
     h+=`<div class="lgt"><div class="f h"><span>#</span><span class="nm">Nombre</span><span>PJ</span><span>G</span><span>E</span><span>P</span><span class="pt">PTS</span></div>`+
       T.map((r,i)=>{const P=ligaPuestos(T),top=P[i]===1&&r.pts>0;
         return `<div class="f${r.k===me?" me":""}"><span class="ps">${P[i]}</span><span class="nm">${esc(nomK(r.k))}${top?" 🏆":""}</span><span>${r.pj}</span><span>${r.g}</span><span>${r.e}</span><span>${r.p}</span><span class="pt">${r.pts}</span></div>`}).join("")+`</div>`;
   }else h+=`<div class="mut" style="color:var(--light)">Aún no ha terminado ningún duelo. La clasificación aparece en cuanto acabe el primero.</div>`;
+  if(MD)h+=`<details class="lgx"><summary>¿Cómo funciona la clasificación?</summary>
+    <p>Cada duelo da puntos: <b>victoria 3</b>, <b>empate 1</b>, <b>derrota 0</b>. No gana quien más puntos suma, sino quien tiene <b>mejor media</b>: así da igual cuántos turnos tengas.</p>
+    <p>Para que nadie gane la liga con un solo duelo, <b>todos empezáis con 2 empates de regalo</b> que cuentan en la media:</p>
+    <p class="ej">Media = (puntos + 2) ÷ (duelos + 2)</p>
+    <p>Ejemplo: quien gana su único duelo tiene (3 + 2) ÷ (1 + 2) = <b>1,67</b>. Quien gana 4 de 5 tiene (12 + 2) ÷ (5 + 2) = <b>2,00</b> y va por delante.</p>
+    <p>Si dos personas empatan en la media, va primero quien tenga más victorias y después quien haya hecho más cuentas en sus duelos.</p>
+    <p>Los rivales se reparten para que todos juguéis un número parecido de duelos y contra compañeros distintos.</p></details>`;
   if(L.ult){const hoy=L.ult.f===D.hoy;
     h+=`<div class="lgr"><div class="rt">${hoy?"Resultados de hoy":"Resultados del "+fdia(L.ult.f)}</div>`+L.ult.r.map(d=>
       `<div class="rr"><span class="${d.na>d.nb?"w":""}">${esc(nomK(d.a))}</span><b>${d.na} – ${d.nb}</b><span class="${d.nb>d.na?"w":""}">${esc(nomK(d.b))}</span></div>`).join("")+`</div>`}
@@ -1025,7 +1051,7 @@ setInterval(()=>{const n=$("nieve");if(n&&!$("splash"))n.style.zIndex=9},500);
 function xmasIni(){if(!XM||!D||!D.liga||D.liga.prueba||D.dir||!D.yo||!$("hito").hidden)return;
   try{if(localStorage.getItem("xini"))return;localStorage.setItem("xini","1")}catch(e){return}
   const ym=D.hoy.slice(0,7);
-  $("xis").innerHTML=`Del <b>${fdm(D.liga.desde)}</b> al <b>${fdm(D.liga.hasta)}</b>. La clasificación empieza de cero: victoria <b>3</b> · empate <b>1</b>.<br>¡Entre todos, a por las <b>${fmtN(goalMes(ym))}</b> cuentas de ${MES[+ym.slice(5,7)-1]}!`;
+  $("xis").innerHTML=`Del <b>${fdm(D.liga.desde)}</b> al <b>${fdm(D.liga.hasta)}</b>. Todo empieza de cero: victoria <b>3</b> · empate <b>1</b>.<br>Gana la <b>mejor media</b>, no quien más turnos tiene, y los rivales irán rotando. Lo tienes explicado en la pestaña Duelos.<br>¡Entre todos, a por las <b>${fmtN(goalMes(ym))}</b> cuentas de ${MES[+ym.slice(5,7)-1]}!`;
   setTimeout(()=>{$("xini").hidden=false;boom()},1900)}
 $("xini").onclick=()=>{$("xini").hidden=true};
 /* ---------- Informe semanal: imágenes ---------- */
@@ -1095,22 +1121,23 @@ function idCla(ws){
   itx(o,totx,fy+58,String(gt),FT.blk(38),C_YEL,"r");
   return o.c}
 function idLiga(L){
-  const T=L.tabla||[],W=1000,cols=[570,650,730,810],ptx=W-70,rh=52,ty=262,fy=ty+Math.max(1,T.length)*rh+16,H=fy+84,o=mkc(W,H);
+  const MD=ligaMed(L),T=ligaTabla(L),W=1000,cols=MD?[470,540,610,680]:[570,650,730,810],ptx=W-70,pmx=790,rh=52,ty=262,fy=ty+Math.max(1,T.length)*rh+16,H=fy+84,o=mkc(W,H);
   const M=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"],fd=d=>+d.slice(8)+" "+M[+d.slice(5,7)-1];
   ihead(o,"DUELOS",92,(L.prueba?"PRUEBA · ":"LIGA · ")+fd(L.desde)+" – "+fd(L.hasta));
   itx(o,78,214,"#",FT.bold(13),C_LIGHT,"c",2);itx(o,128,214,"NOMBRE",FT.bold(13),C_LIGHT,"l",2);
   ["PJ","G","E","P"].forEach((t,i)=>itx(o,cols[i],214,t,FT.bold(13),C_W,"c",2));
-  itx(o,ptx,214,"PUNTOS",FT.bold(13),C_W,"r",2);iln(o,48,246,W-48,246,C_W,2);
+  if(MD){itx(o,pmx,214,"PUNTOS",FT.bold(13),C_W,"c",2);itx(o,ptx,214,"MEDIA",FT.bold(13),C_W,"r",2)}else itx(o,ptx,214,"PUNTOS",FT.bold(13),C_W,"r",2);iln(o,48,246,W-48,246,C_W,2);
   T.forEach((r,j)=>{const y=ty+j*rh,mid=y+rh/2,first=j===0&&r.pts>0,fg=first?C_BLUE:C_W;
-    const P=ligaPuestos(T);
+    const P=ligaPuestos(T,MD);
     if(first)ipa(o,42,y+3,W-42,y+rh-3,14,C_YEL);else if(j>1)iln(o,48,y,W-48,y,C_LINE,1.2);
     itx(o,78,mid+9,String(P[j]),FT.blk(24),first?C_BLUE:(P[j]<=3?C_W:C_DIM),"c");
     const p=D.personas.find(x=>x.key===r.k);itx(o,128,mid+7,(p?p.nombre:r.k).toUpperCase(),FT.semi(17),fg,"l",.6);
     [r.pj,r.g,r.e,r.p].forEach((v,i)=>itx(o,cols[i],mid+9,String(v),FT.xb(22),first?C_BLUE:(v===0?C_DIM:C_W),"c"));
-    itx(o,ptx,mid+11,String(r.pts),FT.blk(30),first?C_BLUE:C_YEL,"r")});
+    if(MD){itx(o,pmx,mid+9,String(r.pts),FT.xb(22),first?C_BLUE:C_W,"c");itx(o,ptx,mid+11,fmed(r),FT.blk(30),first?C_BLUE:C_YEL,"r")}
+    else itx(o,ptx,mid+11,String(r.pts),FT.blk(30),first?C_BLUE:C_YEL,"r")});
   if(!T.length)itx(o,128,ty+34,"Aún no ha terminado ningún duelo",FT.semi(17),C_LIGHT);
   irc(o,0,fy,W,fy+84,C_DEEP);iln(o,0,fy,W,fy,C_W,2);
-  itx(o,128,fy+50,"VICTORIA 3 · EMPATE 1 · DERROTA 0",FT.bold(13),C_LIGHT,"l",2);
+  itx(o,128,fy+50,MD?"MEDIA = (PUNTOS + 2) ÷ (DUELOS + 2)":"VICTORIA 3 · EMPATE 1 · DERROTA 0",FT.bold(13),C_LIGHT,"l",2);
   if(L.ult)itx(o,ptx,fy+50,"RESULTADOS HASTA EL "+fd(L.ult.f),FT.bold(13),C_YEL,"r",2);
   return o.c}
 async function infFuentes(){try{await Promise.all(["italic 900 20px Inter","italic 800 20px Inter","600 20px Inter","700 20px Inter"].map(f=>document.fonts.load(f,"AÓ09")))}catch(e){}}
