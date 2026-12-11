@@ -1094,47 +1094,50 @@ function xmasIni(){if(!XM||!D||!D.liga||D.liga.prueba||D.dir||!D.yo||!$("hito").
   setTimeout(()=>{$("xini").hidden=false;boom()},1900)}
 $("xini").onclick=()=>{$("xini").hidden=true};
 
-/* ---------- Insignias personales: se ganan por tu propio progreso, no solo por quedar primero ---------- */
+/* ---------- Insignias personales: se ganan por tu propio progreso, no solo por quedar primero ----------
+   Empiezan el 1 de enero de 2027 y cuentan solo desde esa fecha (vista previa: ?insignias=1). */
+const INS_DESDE="2027-01-01";
+function insOn(){const q=new URLSearchParams(location.search).get("insignias");return q==="1"||(!!D&&!!D.hoy&&D.hoy>=INS_DESDE)}
 const Q=[];let qOn=false;
 function cola(t,b){Q.push([t,b]);if(!qOn)sigQ()}
 function sigQ(){if(!Q.length){qOn=false;return}qOn=true;
   if(!$("xini").hidden||!$("hito").hidden||$("splash")){setTimeout(sigQ,700);return}
   const [t,b]=Q.shift();if(b)boom();msg(t);setTimeout(sigQ,3000)}
-function insGuardadas(){try{return JSON.parse(localStorage.getItem("ins:"+D.yo)||"null")}catch(e){return null}}
+function insGuardadas(){try{return JSON.parse(localStorage.getItem("ins27:"+D.yo)||"null")}catch(e){return null}}
 function insignias(){
   const mp=D&&D.yo&&D.personas.find(p=>p.key===D.yo);if(!mp)return null;
-  const W=mp.w,tot=sum(W),CW=D.semana;
+  /* solo semanas que terminan a partir del 1 de enero y duelos desde esa fecha */
+  const W={};Object.keys(mp.w).forEach(w=>{if(sdia(lunes(+w)+6*864e5)>=INS_DESDE)W[w]=mp.w[w]});
+  const tot=sum(W),CW=D.semana,wOk=w=>sdia(lunes(w)+6*864e5)>=INS_DESDE;
   let camp=0,pod=0;
-  for(let w=D.start;w<CW;w++){const v=W[w]||0;if(!v)continue;const vs=D.personas.map(p=>p.w[w]||0).filter(x=>x>0).sort((a,b)=>b-a);if(v===vs[0])camp++;if(v>=(vs[2]||0))pod++}
+  for(let w=D.start;w<CW;w++){const v=W[w]||0;if(!v||!wOk(w))continue;const vs=D.personas.map(p=>p.w[w]||0).filter(x=>x>0).sort((a,b)=>b-a);if(v===vs[0])camp++;if(v>=(vs[2]||0))pod++}
   let best=0,mej=0,run=0,maxRun=0;
-  for(let w=D.start;w<=CW;w++){const v=W[w]||0;if(v>best){if(best>0)mej++;best=v}if(v>0){run++;maxRun=Math.max(maxRun,run)}else if(w<CW)run=0}
-  const me=D.yo,hoy=D.hoy,h=horaMadrid();let gan=0,r=0,maxR=0,nav=0;
-  (D.duelos||[]).filter(d=>(d.a===me||d.b===me)&&d.na!=null&&d.w&&d.w.length&&(d.f<hoy||(d.f===hoy&&h>=d.w.at(-1)[1]+.25))).sort((x,y)=>x.f<y.f?-1:1)
-    .forEach(d=>{const yo=d.a===me?d.na:d.nb,el=d.a===me?d.nb:d.na;if(yo>el){gan++;r++;maxR=Math.max(maxR,r);if(d.f>=LIGA_INI)nav++}else r=0});
-  const lr=D.liga&&!D.liga.prueba&&(D.liga.tabla||[]).find(x=>x.k===me);if(lr){gan=Math.max(gan,lr.g);nav=Math.max(nav,lr.g)}
+  for(let w=D.start;w<=CW;w++){if(!wOk(w))continue;const v=W[w]||0;if(v>best){if(best>0)mej++;best=v}if(v>0){run++;maxRun=Math.max(maxRun,run)}else if(w<CW)run=0}
+  const me=D.yo,hoy=D.hoy,h=horaMadrid();let gan=0,r=0,maxR=0;
+  (D.duelos||[]).filter(d=>d.f>=INS_DESDE&&(d.a===me||d.b===me)&&d.na!=null&&d.w&&d.w.length&&(d.f<hoy||(d.f===hoy&&h>=d.w.at(-1)[1]+.25))).sort((x,y)=>x.f<y.f?-1:1)
+    .forEach(d=>{const yo=d.a===me?d.na:d.nb,el=d.a===me?d.nb:d.na;if(yo>el){gan++;r++;maxR=Math.max(maxR,r)}else r=0});
   const g=insGuardadas()||[],L=[
-    ["debut","🚀","Debut","Tu primera cuenta de la temporada",tot>=1,[tot,1]],
-    ["c50","🥉","50 cuentas","Llega a 50 cuentas en la temporada",tot>=50,[tot,50]],
-    ["c100","🥈","100 cuentas","Llega a 100 cuentas en la temporada",tot>=100,[tot,100]],
-    ["c250","🥇","250 cuentas","Llega a 250 cuentas en la temporada",tot>=250,[tot,250]],
-    ["c500","💎","500 cuentas","Llega a 500 cuentas en la temporada",tot>=500,[tot,500]],
+    ["debut","🚀","Debut","Tu primera cuenta del año",tot>=1,[tot,1]],
+    ["c50","🥉","50 cuentas","Llega a 50 cuentas en el año",tot>=50,[tot,50]],
+    ["c100","🥈","100 cuentas","Llega a 100 cuentas en el año",tot>=100,[tot,100]],
+    ["c250","🥇","250 cuentas","Llega a 250 cuentas en el año",tot>=250,[tot,250]],
+    ["c500","💎","500 cuentas","Llega a 500 cuentas en el año",tot>=500,[tot,500]],
     ["const","💪","Constante","Suma cuentas 4 semanas seguidas",maxRun>=4,[maxRun,4]],
     ["record","📈","Récord personal","Supera tu mejor semana"+(best?" (ahora "+best+" cuentas)":""),mej>=1,null],
     ["podio","🏅","Podio","Termina una semana en el top 3",pod>=1,null,pod],
     ["camp","👑","Campeón","Gana una semana",camp>=1,null,camp],
     ["v1","⚔️","Primera victoria","Gana tu primer duelo",gan>=1,[gan,1]],
     ["v5","🛡️","5 victorias","Gana 5 duelos",gan>=5,[gan,5]],
-    ["racha","🔥","Imparable","Gana 3 duelos seguidos",maxR>=3,[maxR,3]],
-    ["nav","🎄","Espíritu navideño","Gana un duelo de la Liga de Navidad",nav>=1,null]];
+    ["racha","🔥","Imparable","Gana 3 duelos seguidos",maxR>=3,[maxR,3]]];
   return L.map(x=>({k:x[0],e:x[1],t:x[2],d:x[3],ok:x[4]||g.includes(x[0]),pr:x[5],n:x[6]||0}))}
-function renderIns(){const e=$("insp");const L=D&&!D.dir?insignias():null;if(!L){e.hidden=true;return}
+function renderIns(){const e=$("insp");const L=D&&!D.dir&&insOn()?insignias():null;if(!L){e.hidden=true;return}
   const n=L.filter(x=>x.ok).length;$("insn").textContent=n+" de "+L.length;
   $("ins").innerHTML=L.map((x,i)=>`<button class="bd${x.ok?" ok":""}" data-i="${i}" aria-label="${esc(x.t)}${x.ok?", conseguida":""}"><span class="e">${x.e}</span><span class="t">${esc(x.t)}</span>${x.ok&&x.n>1?`<span class="x">×${x.n}</span>`:""}${!x.ok&&x.pr?`<span class="pg"><i style="width:${Math.min(100,x.pr[0]/x.pr[1]*100)}%"></i></span>`:""}</button>`).join("");
   e.hidden=false}
 $("ins").addEventListener("click",ev=>{const b=ev.target.closest(".bd");if(!b||!D)return;const x=insignias()[+b.dataset.i];
   msg(x.e+" "+x.t+": "+(x.ok?"¡conseguida!"+(x.n>1?" ×"+x.n:""):x.d+(x.pr?" · llevas "+Math.min(x.pr[0],x.pr[1])+" de "+x.pr[1]:"")))});
-function nuevasIns(){const L=insignias();if(!L)return;const g=insGuardadas()||[],ok=L.filter(x=>x.ok).map(x=>x.k),nv=L.filter(x=>x.ok&&!g.includes(x.k));
-  try{localStorage.setItem("ins:"+D.yo,JSON.stringify([...new Set(g.concat(ok))]))}catch(e){return}
+function nuevasIns(){if(!insOn())return;const L=insignias();if(!L)return;const g=insGuardadas()||[],ok=L.filter(x=>x.ok).map(x=>x.k),nv=L.filter(x=>x.ok&&!g.includes(x.k));
+  try{localStorage.setItem("ins27:"+D.yo,JSON.stringify([...new Set(g.concat(ok))]))}catch(e){return}
   if(nv.length===1)cola("🎖️ ¡Nueva insignia: "+nv[0].e+" "+nv[0].t+"!",1);
   else if(nv.length>1)cola("🎖️ ¡Has desbloqueado "+nv.length+" insignias! Míralas en Inicio",1)}
 /* ---------- Informe semanal: imágenes ---------- */
