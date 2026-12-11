@@ -361,6 +361,19 @@ html.xmas .duel::before,html.xmas .lga::before{content:"";position:absolute;back
 html.xmas .duel::before{left:0;top:0;bottom:0;width:6px}
 html.xmas .lga{position:relative;overflow:hidden;padding-top:22px}
 html.xmas .lga::before{left:0;right:0;top:0;height:6px}
+.gorro.corona{width:auto;height:auto;left:-6px;top:-19px;font-size:26px;line-height:1;transform:rotate(-16deg)}
+.sp-pn{position:absolute;top:2px;left:calc(50% + 14px);font-size:62px;line-height:1;z-index:0;transform-origin:30% 90%;animation:saluda 1.6s ease-in-out infinite alternate}
+.sp-pn.rey{font-size:58px;top:6px}
+.sp-c img{position:relative;z-index:1}
+@keyframes saluda{from{transform:rotate(8deg) translateX(8px)}to{transform:rotate(26deg) translateX(26px)}}
+.sp-xm{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.trineo{position:absolute;top:15%;left:0;font-size:38px;white-space:nowrap;animation:vuela 7s linear infinite}
+@keyframes vuela{0%{transform:translate(105vw,18px)}50%{transform:translate(35vw,-14px)}100%{transform:translate(-60vw,18px)}}
+.estrella{position:absolute;top:12%;left:50%;font-size:46px;transform:translateX(-50%);animation:brilla 1.4s ease-in-out infinite alternate;filter:drop-shadow(0 0 14px #ffd600)}
+@keyframes brilla{from{opacity:.65;transform:translateX(-50%) scale(.9)}to{opacity:1;transform:translateX(-50%) scale(1.08)}}
+.desfile{position:absolute;bottom:13%;left:0;font-size:40px;white-space:nowrap;animation:desfila 12s linear infinite}
+@keyframes desfila{from{transform:translateX(105vw)}to{transform:translateX(-110%)}}
+@media(prefers-reduced-motion:reduce){.sp-xm{display:none}.sp-pn{animation:none}}
 #xini{position:fixed;inset:0;z-index:66;background:rgba(40,50,150,.95);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer}
 #xini[hidden]{display:none}
 #xini .xi-e{font-size:clamp(70px,22vw,120px);line-height:1;animation:sppop .6s cubic-bezier(.2,1.4,.4,1) both}
@@ -982,14 +995,23 @@ function boom(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
 /* ---------- Navidad: nieve, luces y gorro del 14 de diciembre al 6 de enero ---------- */
 const XMAS_INI="2026-12-14",XMAS_FIN="2027-01-06";
 function hoyMadrid(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}catch(e){return sdia(Date.now())}}
-function xmasOn(){const q=new URLSearchParams(location.search).get("navidad");if(q==="1")return true;if(q==="0")return false;
+function xmasTipo(){const q=new URLSearchParams(location.search).get("navidad");if(q==="reyes")return"reyes";if(q==="1")return"noel";
+  return((D&&D.hoy)||hoyMadrid())>"2026-12-25"?"reyes":"noel"}
+function xmasOn(){const q=new URLSearchParams(location.search).get("navidad");if(q==="1"||q==="reyes")return true;if(q==="0")return false;
   const d=(D&&D.hoy)||hoyMadrid();return d>=XMAS_INI&&d<=XMAS_FIN}
 let XM=false;
 function xmas(){const on=xmasOn();if(on===XM)return;XM=on;document.documentElement.classList.toggle("xmas",on);
-  const sp=document.querySelector(".sp-h");if(sp)sp.textContent=on?"¡FELICES FIESTAS,":"HOLA,";
   const br=document.querySelector("header .brand");let g=document.querySelector("header .gorro");
-  if(on&&br&&!g){br.insertAdjacentHTML("afterbegin",'<svg class="gorro" viewBox="0 0 64 54" aria-hidden="true"><path d="M8 42C14 20 30 6 50 10c-6 6-8 14-6 26z" fill="#e53935"/><path d="M50 10c4 2 6 6 5 11" fill="none" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><circle cx="55" cy="24" r="6.5" fill="#fff"/><rect x="2" y="38" width="50" height="12" rx="6" fill="#fff"/></svg>')}
+  const rey=xmasTipo()==="reyes";
+  if(on&&br&&!g&&rey){br.insertAdjacentHTML("afterbegin",'<span class="gorro corona" aria-hidden="true">👑</span>')}
+  else if(on&&br&&!g){br.insertAdjacentHTML("afterbegin",'<svg class="gorro" viewBox="0 0 64 54" aria-hidden="true"><path d="M8 42C14 20 30 6 50 10c-6 6-8 14-6 26z" fill="#e53935"/><path d="M50 10c4 2 6 6 5 11" fill="none" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><circle cx="55" cy="24" r="6.5" fill="#fff"/><rect x="2" y="38" width="50" height="12" rx="6" fill="#fff"/></svg>')}
   else if(!on&&g)g.remove();
+  const spc=document.querySelector("#splash .sp-c"),spl=$("splash");
+  if(on&&spc&&!document.querySelector(".sp-xm")){
+    spc.insertAdjacentHTML("afterbegin",rey?'<span class="sp-pn rey" aria-hidden="true">🤴🏽</span>':'<span class="sp-pn" aria-hidden="true">🎅</span>');
+    spl.insertAdjacentHTML("beforeend",rey
+      ?'<div class="sp-xm" aria-hidden="true"><span class="estrella">⭐</span><span class="desfile">🐪🤴🏻&nbsp;&nbsp;&nbsp;🐪🤴🏽&nbsp;&nbsp;&nbsp;🐪🤴🏿</span></div>'
+      :'<div class="sp-xm" aria-hidden="true"><span class="trineo">🦌🦌🎅</span></div>')}
   let n=$("nieve");
   if(on&&!n&&!matchMedia("(prefers-reduced-motion:reduce)").matches){n=document.createElement("div");n.id="nieve";n.setAttribute("aria-hidden","true");let h="";
     for(let i=0;i<28;i++){const big=i%5===0,sz=big?10+Math.random()*8:3+Math.random()*4,du=7+Math.random()*9,de=-Math.random()*du;
