@@ -288,6 +288,15 @@ tr.al td{background:linear-gradient(rgba(255,90,79,.28),rgba(255,90,79,.28)),var
 .duel .ds b{color:var(--yel)}
 .duel .dm{font-weight:700;font-size:13px;color:var(--light)}
 .duel .dst{font:italic 900 17px/1.2 var(--ff);color:var(--yel);text-transform:uppercase;margin-top:6px}
+.tug{height:10px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden;margin:2px 0 10px}
+.tug i{display:block;height:100%;background:var(--yel);border-radius:5px 0 0 5px;transition:width .6s ease}
+.tug.dn i{background:var(--light)}
+.dtl{font-weight:800;font-size:13px;color:#fff;margin:-4px 0 6px}
+.dlive{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e53935;color:#fff;font-size:10px;letter-spacing:.12em;vertical-align:1px}
+.dlive i{width:6px;height:6px;border-radius:50%;background:#fff;animation:luz .8s ease-in-out infinite alternate}
+.dlg{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-weight:700;font-size:13.5px;color:var(--light)}
+.dlg b{color:var(--yel)}
+@media(prefers-reduced-motion:reduce){.dlive i{animation:none}}
 .lga{background:var(--deep);border-radius:12px;padding:16px;margin-bottom:24px}
 .lga[hidden]{display:none}
 .lga .lt{font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--light)}
@@ -613,7 +622,7 @@ let pin="",pinPedido=false;try{pin=localStorage.getItem("pin")||""}catch(e){}
 async function leer(){const r=pin?await fetch(API,{method:"POST",body:JSON.stringify({op:"get",t:tok,pin:pin})}):await fetch(API+"?t="+encodeURIComponent(tok));return r.json()}
 async function cargar(){try{const j=await leer();if(j.error)throw 0;
     if(j.pinReq&&pin){pin="";try{localStorage.removeItem("pin")}catch(e){}}
-    D=j;xmas();render();spReady();xmasIni();
+    D=j;xmas();render();spReady();xmasIni();celebrar();
     if(D.pinReq&&!pinPedido&&$("dlg").hidden){pinPedido=true;setTimeout(abrirPin,1700)}
     hitos()}
   catch(e){msg("Sin conexión. Reintentando…",1)}}
@@ -839,8 +848,23 @@ function nomK(k){const p=D.personas.find(x=>x.key===k);return p?corto(p):k}
 function balanceSem(lst,me){const m0=sdia(lunes(D.semana));let g=0,e=0,p=0;
   lst.filter(d=>d.f>=m0&&d.f<D.hoy&&d.na!=null).forEach(d=>{const yo=d.a===me?d.na:d.nb,el=d.a===me?d.nb:d.na;if(yo>el)g++;else if(yo<el)p++;else e++});
   return (g+e+p)?`Esta semana: ${g} ganado${g!==1?"s":""} · ${e} empate${e!==1?"s":""} · ${p} perdido${p!==1?"s":""}`:""}
-function renderDuelo(){renderDuelo0();const a=$("duelo"),b=$("duelo2");b.innerHTML=a.innerHTML;b.hidden=a.hidden;
+function renderDuelo(){renderDuelo0();const a=$("duelo"),b=$("duelo2");
+  if(!a.hidden&&D&&D.liga&&!D.dir){const x=ligaYo();if(x)a.insertAdjacentHTML("beforeend",x)}
+  b.innerHTML=a.innerHTML;b.hidden=a.hidden;
   if(!a.hidden&&D&&D.liga&&!D.dir)a.insertAdjacentHTML("beforeend",'<button class="lnk" data-go="duelos">Ver clasificación →</button>')}
+/* Tu sitio en la liga y tu racha de victorias (solo duelos ya terminados) */
+function misJugados(){const me=D.yo,hoy=D.hoy,h=horaMadrid();
+  return (D.duelos||[]).filter(d=>(d.a===me||d.b===me)&&D.liga&&d.f>=D.liga.desde&&d.na!=null&&d.w&&d.w.length&&(d.f<hoy||(d.f===hoy&&h>=d.w.at(-1)[1]+.25))).sort((x,y)=>x.f<y.f?-1:1)}
+function racha(){let n=0;const me=D.yo;for(const d of misJugados().reverse()){const yo=d.a===me?d.na:d.nb,el=d.a===me?d.nb:d.na;if(yo>el)n++;else break}return n}
+function ligaYo(){const L=D.liga,T=ligaTabla(L),i=T.findIndex(r=>r.k===D.yo);let t="";
+  if(i>=0){const P=ligaPuestos(T,ligaMed(L)),r=T[i];t=`${L.prueba?"Prueba":XM?"🎄 Liga":"Liga"}: vas <b>${P[i]}º</b> de ${T.length}`+(ligaMed(L)?` · media <b>${fmed(r)}</b>`:` · <b>${r.pts}</b> pts`)}
+  const rc=racha();if(rc>=2)t+=(t?" · ":"")+`🔥 <b>${rc}</b> victorias seguidas`;
+  return t?`<div class="dlg">${t}</div>`:""}
+/* Confeti una vez cuando terminas un duelo ganado */
+function celebrar(){if(!D||!D.yo||D.dir)return;const me=D.yo,ult=misJugados().pop();if(!ult||ult.f<sdia(udia(D.hoy)-864e5))return;
+  const yo=ult.a===me?ult.na:ult.nb,el=ult.a===me?ult.nb:ult.na;if(yo<=el)return;
+  const k="dwin:"+ult.f;try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){return}
+  setTimeout(()=>{boom();msg("🏆 ¡Has ganado tu duelo contra "+nomK(ult.a===me?ult.b:ult.a)+" ("+yo+"–"+el+")!")},2300)}
 $("duelo").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
 function renderDuelo0(){
   const e=$("duelo");if(!D||!D.duelos||!D.yo){e.hidden=true;return}
@@ -849,7 +873,9 @@ function renderDuelo0(){
     let st;if(!hd.w.length)st="Hoy no coincidís en caja";else if(h<ini)st="Empieza a las "+fh(ini);
     else if(h<fin+.25)st=yo>el?"🔥 ¡Vas ganando!":yo<el?"Te está ganando "+nomK(riv)+" 😈":"Empate, ¡a por ello!";
     else st=yo>el?"🏆 ¡Has ganado el duelo!":yo<el?"Hoy gana "+nomK(riv)+". ¡Mañana más!":"Empate";
-    e.innerHTML=`<div class="dt">⚔️ DUELO DE HOY</div><div class="dv"><span class="dn">Tú</span><span class="ds"><b>${yo}</b> – ${el}</span><span class="dn r">${esc(nomK(riv))}</span></div><div class="dm">En caja juntos ${fw(hd.w)} · solo cuentan las cuentas de esas horas</div><div class="dst">${st}</div>${bal?`<div class="dm" style="margin-top:8px">${bal}</div>`:""}`;e.hidden=false;return}
+    const vivo=hd.w.length&&h>=ini&&h<fin+.25,pc=yo+el?Math.round(yo/(yo+el)*100):50,qm=Math.round((fin-h)*60);
+    const tl=vivo?`<div class="dtl">⏱ ${qm>0?"Quedan "+(qm>=60?Math.floor(qm/60)+" h "+(qm%60?String(qm%60).padStart(2,"0")+" min":""):qm+" min"):"Últimos minutos"}</div>`:"";
+    e.innerHTML=`<div class="dt">⚔️ DUELO DE HOY${vivo?' <span class="dlive"><i></i>EN JUEGO</span>':""}</div><div class="dv"><span class="dn">Tú</span><span class="ds"><b>${yo}</b> – ${el}</span><span class="dn r">${esc(nomK(riv))}</span></div><div class="tug${yo>el?" up":yo<el?" dn":""}" role="img" aria-label="Tú ${yo}, ${esc(nomK(riv))} ${el}"><i style="width:${pc}%"></i></div>${tl}<div class="dm">En caja juntos ${fw(hd.w)} · solo cuentan las cuentas de esas horas</div><div class="dst">${st}</div>${bal?`<div class="dm" style="margin-top:8px">${bal}</div>`:""}`;e.hidden=false;return}
   const px=mis.filter(d=>d.f>hoy).sort((a,b)=>a.f<b.f?-1:1)[0];
   if(px||bal){e.innerHTML=`<div class="dt">⚔️ DUELOS</div>${px?`<div class="dm" style="margin-top:8px;font-size:15px;color:#fff">Próximo duelo: <b>${fdia(px.f)}</b> contra <b>${esc(nomK(px.a===me?px.b:px.a))}</b> (${fw(px.w)})</div>`:""}${bal?`<div class="dm" style="margin-top:6px">${bal}</div>`:""}`;e.hidden=false}else e.hidden=true}
 function renderDuelosDir(){
